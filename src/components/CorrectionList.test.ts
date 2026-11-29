@@ -11,7 +11,7 @@ vi.mock('../i18n', () => ({
 }))
 vi.mock('../utils/supabase', () => ({ supabase: {} }))
 vi.mock('@engine/utils/sound', () => ({ playClick: vi.fn(), playFinish: vi.fn(), playVictory: vi.fn() }))
-vi.mock('./ListenButton', () => ({ ListenButton: () => null }))
+vi.mock('./ListenButton', () => ({ ListenButton: ({ text, label }: { text: string; label?: string }) => createElement('button', { type: 'button', 'data-speech': text }, label ?? 'Écouter') }))
 
 import { CorrectionList, type CorrectionItem } from './CorrectionList'
 import { ResultPage } from './ResultPage'
@@ -258,5 +258,46 @@ describe('the three result pages share the list', () => {
     expect(titles(openCards())).toEqual(['Énoncé 2 ?'])
     await click(chip(3))
     expect(openCards()).toHaveLength(2)
+  })
+})
+
+describe('CorrectionList — listening to the question and its answer', () => {
+  const listenButton = (card: Element) => [...card.querySelectorAll('button')].find((candidate) => candidate.textContent?.includes('Écouter la question et la réponse')) as HTMLButtonElement | undefined
+
+  it('offers it in every open card, next to the one for the explanation', async () => {
+    await mountList()
+    const missed = cards()[1]
+    expect(listenButton(missed)).toBeDefined()
+    expect([...missed.querySelectorAll('button')].some((candidate) => candidate.textContent?.includes('Écouter l’explication'))).toBe(true)
+    expect(cards()[0].querySelector('.correction-body')).toBeNull()
+    expect(listenButton(cards()[0])).toBeUndefined()
+    await click(toggleOf(1))
+    expect(listenButton(cards()[0])).toBeDefined()
+  })
+
+  it('puts it before the explanation button, like the order of what is read: question and answer, then explanation', async () => {
+    await mountList()
+    const labels = [...cards()[1].querySelectorAll('.correction-body button')].map((candidate) => candidate.textContent)
+    expect(labels).toEqual(['Écouter la question et la réponse', 'Écouter l’explication', '👁️ Revoir la question'].map((label, index) => (index === 2 ? label : expect.stringContaining(label))))
+    expect(cards()[1].querySelector('.correction-body p:last-of-type')?.textContent).toBe('Explication de q2.')
+  })
+
+  it('reads the statement then the right answer, never the answer the player gave', async () => {
+    await mountList()
+    const speech = listenButton(cards()[1])!.getAttribute('data-speech')
+    expect(speech).toBe('Énoncé 2 ? Réponse : Alpha')
+    expect(speech).not.toContain('Beta')
+  })
+
+  it('is on the three result pages', async () => {
+    const noop = () => {}
+    const base = { onRestartSame: noop, onBackToSettings: noop, onViewHistory: noop, onViewLeaderboard: noop, onViewOverview: noop }
+    const answers = Object.fromEntries(questions.map((question, index) => [question.id, given(index + 1)]))
+    await mount(createElement(ResultPage, { ...base, questions, answers, themes: [{ id: 'general', label: 'Général' }], elapsedSeconds: 1 }))
+    expect(listenButton(cards()[1])).toBeDefined()
+    await mount(createElement(StreakResultPage, { ...base, streakCount: 1, elapsedSeconds: 1, victory: false, playedQuestions: questions.slice(0, 2), answers }))
+    expect(listenButton(cards()[1])).toBeDefined()
+    await mount(createElement(TimedResultPage, { ...base, attempts: [{ question: questions[1], answer: ['b'] }], elapsedSeconds: 1, durationSeconds: 60 }))
+    expect(listenButton(cards()[0])).toBeDefined()
   })
 })

@@ -709,6 +709,7 @@ export const fr = {
   'quiz.listen': '🗣️ Écouter',
   'quiz.listenStop': '⏹️ Arrêter',
   'result.listenExplanation': '🗣️ Écouter l’explication',
+  'result.listenQuestionAnswer': '🗣️ Écouter la question et la réponse',
   'quiz.listenError': 'La lecture vocale n’a pas démarré',
   'quiz.diagramError': 'Le diagramme de cette question n’a pas pu être affiché.',
   'quiz.diagramRetry': 'Réessayer',

@@ -710,6 +710,7 @@ export const en = {
   'quiz.answerAriaLabel': 'Answer',
   'quiz.listen': '🗣️ Listen',
   'quiz.listenStop': '⏹️ Stop',
+  'result.listenQuestionAnswer': '🗣️ Listen to the question and answer',
   'result.listenExplanation': '🗣️ Listen to the explanation',
   'quiz.listenError': 'Reading aloud did not start',
   'quiz.diagramError': 'This question’s diagram could not be displayed.',
