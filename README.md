@@ -9,6 +9,7 @@ Application web de quiz construite avec React, TypeScript et Vite. Elle permet d
 - Tirage aléatoire d'un nombre de questions choisi par l'utilisateur
 - Import d'un quiz personnalisé au format JSON, validé avant utilisation (`src/utils/quizValidation.ts`)
 - Un quiz d'exemple est fourni dans [`src/data/sample-quiz.json`](src/data/sample-quiz.json)
+- **Vue « Activité »** (onglet de la page « Mes quiz ») : la vision globale du joueur sur tous ses quiz, dans le temps. Chiffres clés (parties, temps de jeu, questions répondues, quiz commencés, jours actifs, série de jours), calendrier d'activité des 26 dernières semaines (une case par jour, plus foncée selon les questions répondues ; un jour choisi liste ses parties), réussite par quiz et par semaine (la même heat map que celle des thèmes d'un quiz), parties récentes avec un lien vers l'historique du quiz. Tout est calculé côté client à partir de l'historique des parties (`quiz_results`, `streak_results`, `timed_results`), sans migration (`src/utils/activity.ts`) ; les jours sont ceux de l'heure locale du joueur.
 
 ## Prérequis
 

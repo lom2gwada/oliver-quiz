@@ -6,7 +6,8 @@ import { formatPercent } from '../utils/format'
  * garde un contraste d'au moins 4,5:1 sur toute la plage (à 38 %, le jaune-vert tombait vers 3:1). */
 export const rateColor = (rate: number) => `hsl(${Math.round(rate * 1.2)} 62% 27%)`
 
-export function ThemeHeatmap({ heatmap, title, note }: { heatmap: ThemeWeekHeatmap; title: string; note?: string }) {
+/** `rowLabel` : ce que désignent les lignes pour un lecteur d'écran (« Thème » par défaut ; « Quiz » dans la vue Activité). */
+export function ThemeHeatmap({ heatmap, title, note, rowLabel }: { heatmap: ThemeWeekHeatmap; title: string; note?: string; rowLabel?: string }) {
   const { t, language } = useTranslation()
   const locale = language === 'en' ? 'en-GB' : 'fr-FR'
   const weekLabel = (key: string) => new Date(`${key}T00:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'short' })
@@ -17,7 +18,7 @@ export function ThemeHeatmap({ heatmap, title, note }: { heatmap: ThemeWeekHeatm
       <table>
         <thead>
           <tr>
-            <th scope="col"><span className="sr-only">{t('history.heatmapThemeColumn')}</span></th>
+            <th scope="col"><span className="sr-only">{rowLabel ?? t('history.heatmapThemeColumn')}</span></th>
             {heatmap.weeks.map((week) => <th scope="col" key={week}>{weekLabel(week)}</th>)}
           </tr>
         </thead>
