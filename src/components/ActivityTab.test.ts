@@ -255,6 +255,31 @@ describe('My quizzes — the Activity tab', () => {
     expect(onViewHistory).toHaveBeenCalledTimes(1)
   })
 
+  it('tells the caller which tab was chosen, so it can keep it', async () => {
+    const onTabChange = vi.fn()
+    await mount(createElement(OverviewPage, { ...props, onTabChange }))
+    await click(tab('Activité'))
+    expect(onTabChange).toHaveBeenLastCalledWith('activity')
+    await click(tab('Mes quiz'))
+    expect(onTabChange).toHaveBeenLastCalledWith('quizzes')
+  })
+
+  it('follows the tab the caller keeps, and opens straight on the activity when coming back to it', async () => {
+    await mount(createElement(OverviewPage, { ...props, tab: 'activity', onTabChange: vi.fn() }))
+    expect(tab('Activité')!.getAttribute('aria-selected')).toBe('true')
+    expect(container.querySelector('.activity-calendar')).not.toBeNull()
+    expect(container.querySelector('.overview-list')).toBeNull()
+    expect(fetchClassic).toHaveBeenCalledTimes(1)
+  })
+
+  it('stays on the tab the caller says, even after a click, until it says otherwise', async () => {
+    await mount(createElement(OverviewPage, { ...props, tab: 'quizzes', onTabChange: vi.fn() }))
+    await click(tab('Activité'))
+    expect(tab('Mes quiz')!.getAttribute('aria-selected')).toBe('true')
+    await mount(createElement(OverviewPage, { ...props, tab: 'activity', onTabChange: vi.fn() }))
+    expect(tab('Activité')!.getAttribute('aria-selected')).toBe('true')
+  })
+
   it('keeps the search of My quizzes when going back and forth', async () => {
     await mount(createElement(OverviewPage, props))
     const input = container.querySelector('input[type=search]') as HTMLInputElement
