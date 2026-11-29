@@ -102,8 +102,7 @@ export function CorrectionList({ items, onRestartSame, onBackToSettings }: Corre
           {question.table && <QuestionTable table={question.table} />}
           {!correct && <p><strong>{t('result.yourAnswer')}</strong> {userAnswer(question, answer, t)}</p>}
           {!correct && <p><strong>{t('result.correctAnswerLabel')}</strong> {correctAnswer(question, t)}</p>}
-          <CorrectionExplanation text={question.explanation} />
-          <ListenQuestionAnswer question={question} />
+          <CorrectionExplanation text={question.explanation}><ListenQuestionAnswer question={question} /></CorrectionExplanation>
           <QuestionReplay question={question} answer={answer} />
         </div>}
       </article>

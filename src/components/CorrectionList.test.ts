@@ -275,6 +275,13 @@ describe('CorrectionList — listening to the question and its answer', () => {
     expect(listenButton(cards()[0])).toBeDefined()
   })
 
+  it('puts it before the explanation button, like the order of what is read: question and answer, then explanation', async () => {
+    await mountList()
+    const labels = [...cards()[1].querySelectorAll('.correction-body button')].map((candidate) => candidate.textContent)
+    expect(labels).toEqual(['Écouter la question et la réponse', 'Écouter l’explication', '👁️ Revoir la question'].map((label, index) => (index === 2 ? label : expect.stringContaining(label))))
+    expect(cards()[1].querySelector('.correction-body p:last-of-type')?.textContent).toBe('Explication de q2.')
+  })
+
   it('reads the statement then the right answer, never the answer the player gave', async () => {
     await mountList()
     const speech = listenButton(cards()[1])!.getAttribute('data-speech')
