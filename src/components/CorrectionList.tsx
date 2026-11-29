@@ -4,6 +4,7 @@ import { useTranslation } from '../i18n'
 import { correctAnswer, isCorrect, userAnswer } from '../utils/answerCheck'
 import { QuestionImage } from '@engine/components/QuestionImage'
 import { CorrectionExplanation } from './CorrectionExplanation'
+import { ListenQuestionAnswer } from './ListenQuestionAnswer'
 import { MermaidDiagram } from './MermaidDiagram'
 import { QuestionReplay } from './QuestionReplay'
 import { QuestionTable } from './QuestionTable'
@@ -102,6 +103,7 @@ export function CorrectionList({ items, onRestartSame, onBackToSettings }: Corre
           {!correct && <p><strong>{t('result.yourAnswer')}</strong> {userAnswer(question, answer, t)}</p>}
           {!correct && <p><strong>{t('result.correctAnswerLabel')}</strong> {correctAnswer(question, t)}</p>}
           <CorrectionExplanation text={question.explanation} />
+          <ListenQuestionAnswer question={question} />
           <QuestionReplay question={question} answer={answer} />
         </div>}
       </article>
