@@ -21,7 +21,7 @@ import { formatNumber, formatPercent } from './utils/format'
 import { shouldSaveLanguage } from './utils/languageChoice'
 import { storeLanguage, takePendingLanguage } from './utils/languagePreference'
 import { isKnownQuizLanguage, normalizeQuizLanguage, quizInterfaceLanguage, quizLanguageLabel } from './utils/quizLanguage'
-import { OverviewPage } from './components/OverviewPage'
+import { OverviewPage, type OverviewTab } from './components/OverviewPage'
 import { AboutPage } from './components/AboutPage'
 import { AppFooter } from './components/AppFooter'
 import { ExpandableText } from './components/ExpandableText'
@@ -302,7 +302,10 @@ export default function App({ onLogout }: { onLogout: () => void }) {
   const [filtersOpenOnArrival, setFiltersOpenOnArrival] = useState(false)
   useEffect(() => { if (view !== 'start') setFiltersOpenOnArrival(false) }, [view])
   const [overviewBack, setOverviewBack] = useState<View>('start')
-  const viewOverview = (from: View) => { setOverviewBack(from); navigate('overview') }
+  // L'onglet de « Mes quiz » est gardé ici : ouvrir l'historique d'un quiz démonte la page, et « Retour » doit revenir sur le même onglet.
+  // Arriver sur « Mes quiz » depuis une autre page repart de l'onglet « Mes quiz ».
+  const [overviewTab, setOverviewTab] = useState<OverviewTab>('quizzes')
+  const viewOverview = (from: View) => { setOverviewBack(from); setOverviewTab('quizzes'); navigate('overview') }
   const [historyBack, setHistoryBack] = useState<View>('start')
   const viewHistory = (from: View) => { setHistoryBack(from); navigate('history') }
 
@@ -879,7 +882,7 @@ export default function App({ onLogout }: { onLogout: () => void }) {
     {view === 'users' && isGlobalAdmin && <UsersPage onBack={() => navigate('quizzes')} onOpenUser={openUser} />}
     {view === 'userDetail' && isGlobalAdmin && selectedUserId && <UserDetailPage userId={selectedUserId} onBack={() => navigate('users')} onLoaded={setSelectedUserName} onDeleted={() => { setSelectedUserId(null); setSelectedUserName(''); selectedUserIdRef.current = null; navigate('users') }} />}
     {view === 'quizDetail' && activePermissions.manage && <QuizDetailPage quiz={quiz} hostedQuizId={selectedHostedQuizId} isPublic={hostedQuizzes.find((hosted) => hosted.id === selectedHostedQuizId)?.is_public ?? false} onTogglePublic={(isPublic) => togglePublicLocally(selectedHostedQuizId, isPublic)} onBack={() => navigate('quizzes')} onExport={exportQuiz} canManage={activePermissions.manage} isOwner={activePermissions.owner} isGlobalAdmin={isGlobalAdmin} onSelfChanged={onSelfRoleChanged} canEditQuiz={activePermissions.manage && selectedHostedQuizId !== ''} onSaveQuestion={saveQuestion} onAddQuestion={addQuestion} onDeleteQuestion={deleteQuestion} editError={editError} onAddTheme={addTheme} quizLoadError={quizLoadError} onUpdateQuizMeta={updateQuizMeta} onDeleteQuiz={deleteHostedQuiz} deleteQuizError={deleteQuizError} />}
-    {view === 'overview' && <OverviewPage activeQuizId={selectedHostedQuizId} onReviewQuiz={reviewQuizDue} onViewHistory={async (id) => { playClick(); await selectHostedQuiz(id); viewHistory('overview') }} onViewLeaderboard={async (id) => { playClick(); await selectHostedQuiz(id); viewLeaderboard('overview') }} onBack={() => navigate(overviewBack)} onSelectQuiz={async (id) => { playClick(); await selectHostedQuiz(id); navigate('start') }} />}
+    {view === 'overview' && <OverviewPage tab={overviewTab} onTabChange={setOverviewTab} activeQuizId={selectedHostedQuizId} onReviewQuiz={reviewQuizDue} onViewHistory={async (id) => { playClick(); await selectHostedQuiz(id); viewHistory('overview') }} onViewLeaderboard={async (id) => { playClick(); await selectHostedQuiz(id); viewLeaderboard('overview') }} onBack={() => navigate(overviewBack)} onSelectQuiz={async (id) => { playClick(); await selectHostedQuiz(id); navigate('start') }} />}
     {view === 'history' && <HistoryPage onBack={() => navigate(historyBack)} quiz={quiz} hostedQuizId={selectedHostedQuizId} hostedQuizzes={hostedQuizzes} onReviewDue={reviewDue} onViewLeaderboard={(key, label) => { playClick(); viewLeaderboard('history', 'classic', { key, label }) }} onPlayTheme={playTheme} />}
     {view === 'leaderboard' && <LeaderboardPage quiz={quiz} hostedQuizId={selectedHostedQuizId} hostedQuizzes={hostedQuizzes} initialMode={leaderboardMode} focusQuiz={leaderboardFocus} onViewOverview={() => viewOverview('leaderboard')} onBack={() => navigate(leaderboardBack)} />}
     {view === 'about' && <AboutPage onBack={() => navigate('start')} />}

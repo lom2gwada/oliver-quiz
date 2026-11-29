@@ -9,7 +9,13 @@ import { longDate } from '../utils/dateFormat'
 import { formatPercent } from '../utils/format'
 import { normalizeQuizLanguage, quizLanguageLabel } from '../utils/quizLanguage'
 
+export type OverviewTab = 'quizzes' | 'activity'
+
 interface OverviewPageProps {
+  /** L'onglet affiché, quand l'appelant le garde pour nous : la page est démontée quand on ouvre l'historique d'un quiz, et « Retour » doit
+   * ramener sur le même onglet. Sans `tab`, la page garde son onglet elle-même (« Mes quiz » au départ). */
+  tab?: OverviewTab
+  onTabChange?: (tab: OverviewTab) => void
   /** Quiz actuellement sélectionné : signalé par un badge « Actif ». */
   activeQuizId: string
   /** Sélectionne le quiz cliqué comme quiz actif et revient à l'accueil, prêt à le lancer. */
@@ -23,16 +29,18 @@ interface OverviewPageProps {
   onBack: () => void
 }
 
-export function OverviewPage({ activeQuizId, onSelectQuiz, onReviewQuiz, onViewHistory, onViewLeaderboard, onBack }: OverviewPageProps) {
+export function OverviewPage({ tab: controlledTab, onTabChange, activeQuizId, onSelectQuiz, onReviewQuiz, onViewHistory, onViewLeaderboard, onBack }: OverviewPageProps) {
   const { t, language } = useTranslation()
   const [rows, setRows] = useState<QuizCoverage[] | null>(null)
   const [error, setError] = useState(false)
   const [reviewingId, setReviewingId] = useState<string | null>(null)
   const [reviewError, setReviewError] = useState(false)
   const [search, setSearch] = useState('')
-  const [tab, setTab] = useState<'quizzes' | 'activity'>('quizzes')
-  const [activityVisited, setActivityVisited] = useState(false)
-  const selectTab = (next: 'quizzes' | 'activity') => { setTab(next); if (next === 'activity') setActivityVisited(true) }
+  const [ownTab, setOwnTab] = useState<OverviewTab>('quizzes')
+  const tab = controlledTab ?? ownTab
+  // L'activité est chargée à la première visite de l'onglet (ou d'emblée si on revient sur lui), puis gardée.
+  const [activityVisited, setActivityVisited] = useState(tab === 'activity')
+  const selectTab = (next: OverviewTab) => { setOwnTab(next); onTabChange?.(next); if (next === 'activity') setActivityVisited(true) }
   const tabs = [{ id: 'quizzes' as const, label: t('overview.tabQuizzes') }, { id: 'activity' as const, label: t('overview.tabActivity') }]
 
   const load = () => {
