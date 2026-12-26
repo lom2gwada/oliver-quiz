@@ -825,7 +825,7 @@ export const fr = {
   'history.timedSectionTitle': 'Mode contre-la-montre',
   'history.dueTitle': (count: number) => `Questions à réviser (${count})`,
   'history.reviewButton': 'Réviser ces questions',
-  'history.dueBox': (box: number) => `Boîte ${box}/5`,
+  'history.dueBox': (box: number, max: number) => `Boîte ${box}/${max}`,
 
   'overview.title': 'Mes quiz',
   'overview.tabsLabel': 'Sections de Mes quiz',

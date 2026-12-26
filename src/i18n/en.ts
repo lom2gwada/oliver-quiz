@@ -827,7 +827,7 @@ export const en = {
   'history.timedSectionTitle': 'Time attack mode',
   'history.dueTitle': (count: number) => `Questions to review (${count})`,
   'history.reviewButton': 'Review these questions',
-  'history.dueBox': (box: number) => `Box ${box}/5`,
+  'history.dueBox': (box: number, max: number) => `Box ${box}/${max}`,
 
   'overview.tabsLabel': 'My quizzes sections',
   'overview.tabQuizzes': 'My quizzes',
