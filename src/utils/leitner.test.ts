@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { BooleanQuestion, QCMQuestion } from '../types/quiz'
-import { computeDueQuestions, MAX_BOX, nextBox, reviewOutcomes, selectReviewCards, summarizeOutcomes } from './leitner'
+import { computeDueQuestions, createQuestionProgressJob, MAX_BOX, nextBox, reviewOutcomes, selectReviewCards, summarizeOutcomes } from './leitner'
+
+const { select, upsert } = vi.hoisted(() => ({ select: vi.fn(), upsert: vi.fn() }))
+vi.mock('./supabase', () => ({ supabase: { from: () => ({ select: () => ({ eq: select }), upsert }) } }))
 
 const qcm: QCMQuestion = {
   id: 'q1', category: 'histoire', difficulty: 'easy', tags: [], explanation: '', points: 1,
@@ -27,6 +30,19 @@ describe('nextBox', () => {
   it('resets to box 1 on a wrong answer, regardless of the current box', () => {
     expect(nextBox(4, false)).toBe(1)
     expect(nextBox(1, false)).toBe(1)
+  })
+})
+
+describe('createQuestionProgressJob intervals', () => {
+  it.each([[1, 2, 1], [2, 3, 3], [3, 4, 7], [4, 5, 14], [5, 6, 30], [6, 6, 30]])('a right answer from box %i moves to box %i, due %i day(s) later', async (from, box, days) => {
+    vi.useFakeTimers({ now: new Date('2026-01-01T12:00:00Z') })
+    select.mockResolvedValue({ data: [{ quiz_id: 'quiz-1', question_id: 'q2', box: from, due_at: inDays(-1) }], error: null })
+    upsert.mockResolvedValue({ error: null })
+    await createQuestionProgressJob('quiz-1', [bool], { q2: ['true'] })()
+    const [row] = upsert.mock.lastCall![0]
+    expect(row.box).toBe(box)
+    expect(new Date(row.due_at).getTime() - Date.now()).toBe(days * 86_400_000)
+    vi.useRealTimers()
   })
 })
 

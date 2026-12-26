@@ -4,7 +4,7 @@ import type { QuizResultRow, StreakResultRow, TimedResultRow } from '../types/hi
 import { useTranslation } from '../i18n'
 import type { Language, TranslationKey } from '../i18n'
 import { bucketsToChartGroups, bucketsToRadarAxes, computeRecords, computeThemeWeekHeatmap, fetchQuizHistory, fetchStreakHistory, fetchTimedHistory, sumBuckets } from '../utils/quizHistory'
-import { computeDueQuestions, fetchQuestionProgress, selectReviewCards, type QuestionProgressRow, type ReviewCard } from '../utils/leitner'
+import { computeDueQuestions, fetchQuestionProgress, MAX_BOX, selectReviewCards, type QuestionProgressRow, type ReviewCard } from '../utils/leitner'
 import { longDate, shortDate } from '../utils/dateFormat'
 import { formatPercent } from '../utils/format'
 import { buildQuizOptions } from '../utils/quizOptions'
@@ -253,7 +253,7 @@ export function HistoryPage({ onBack, quiz, hostedQuizId, hostedQuizzes, onRevie
           <ul className="missed-list">
             {dueCards.map(({ question, box }) => <li className="missed-item" key={question.id}>
               <span>{question.question}</span>
-              <span className="missed-ratio">{t('history.dueBox', box)}</span>
+              <span className="missed-ratio">{t('history.dueBox', box, MAX_BOX)}</span>
             </li>)}
           </ul>
         </div>}

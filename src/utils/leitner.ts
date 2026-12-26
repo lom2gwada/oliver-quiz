@@ -10,12 +10,12 @@ export interface QuestionProgressRow {
   due_at: string
 }
 
-export const MAX_BOX = 5
+export const MAX_BOX = 6
 
 /** Boîte 1 = neuve ou ratée, échéance immédiate. Les boîtes suivantes n'ont d'échéance qu'après une bonne
  * réponse : l'intervalle avant la prochaine révision grandit à chaque passage, une mauvaise réponse renvoie
  * toujours en boîte 1 plutôt que d'un seul cran en arrière. */
-const BOX_INTERVAL_DAYS: Record<number, number> = { 2: 1, 3: 3, 4: 7, 5: 21 }
+const BOX_INTERVAL_DAYS: Record<number, number> = { 2: 1, 3: 3, 4: 7, 5: 14, 6: 30 }
 
 export function nextBox(currentBox: number, correct: boolean): number {
   return correct ? Math.min(currentBox + 1, MAX_BOX) : 1
