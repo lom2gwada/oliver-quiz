@@ -21,10 +21,18 @@ export function nextBox(currentBox: number, correct: boolean): number {
   return correct ? Math.min(currentBox + 1, MAX_BOX) : 1
 }
 
-function dueAtFor(box: number): string {
-  const due = new Date()
-  due.setDate(due.getDate() + (BOX_INTERVAL_DAYS[box] ?? 0))
-  return due.toISOString()
+/** La journée de révision commence à 4 h du matin, heure locale de l'appareil : une réponse donnée à 23 h 50, ou à 1 h du matin, compte
+ * pour la même journée. */
+const REVIEW_DAY_START_HOUR = 4
+
+/** L'échéance d'une carte qui entre dans `box`. En boîte 1, tout de suite. Au-delà, à 4 h du matin, l'intervalle de la boîte après la journée
+ * de la réponse, quelle qu'en soit l'heure : les cartes d'un jour arrivent toutes ensemble, et le nombre à réviser ne remonte pas au fil des
+ * heures. Compté en jours de calendrier, pour rester à 4 h de part et d'autre d'un changement d'heure. */
+function dueAtFor(box: number, now: Date): string {
+  const days = BOX_INTERVAL_DAYS[box] ?? 0
+  if (days === 0) return now.toISOString()
+  const answeredOn = now.getHours() < REVIEW_DAY_START_HOUR ? now.getDate() - 1 : now.getDate()
+  return new Date(now.getFullYear(), now.getMonth(), answeredOn + days, REVIEW_DAY_START_HOUR).toISOString()
 }
 
 export async function fetchQuestionProgress(quizId: string): Promise<QuestionProgressRow[]> {
@@ -44,10 +52,11 @@ export function createQuestionProgressJob(quizId: string, questions: Question[],
     if (!payloads) {
       const previous = await fetchQuestionProgress(quizId)
       const previousBox = new Map(previous.map((row) => [row.question_id, row.box]))
-      const updatedAt = new Date().toISOString()
+      const now = new Date()
+      const updatedAt = now.toISOString()
       payloads = questions.map((question) => {
         const box = nextBox(previousBox.get(question.id) ?? 1, isCorrect(question, answers[question.id]))
-        return { quiz_id: quizId, question_id: question.id, box, due_at: dueAtFor(box), updated_at: updatedAt }
+        return { quiz_id: quizId, question_id: question.id, box, due_at: dueAtFor(box, now), updated_at: updatedAt }
       })
     }
     const { error } = await supabase.from('question_progress').upsert(payloads, { onConflict: 'user_id,quiz_id,question_id' })

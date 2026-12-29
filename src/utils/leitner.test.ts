@@ -33,16 +33,62 @@ describe('nextBox', () => {
   })
 })
 
+/** Joue une réponse (juste ou fausse) sur une carte de la boîte `from`, à l'instant `now`, et rend la ligne enregistrée. */
+async function answerAt(now: Date, from: number, correct = true) {
+  vi.useFakeTimers({ now })
+  select.mockResolvedValue({ data: [{ quiz_id: 'quiz-1', question_id: 'q2', box: from, due_at: inDays(-1) }], error: null })
+  upsert.mockResolvedValue({ error: null })
+  await createQuestionProgressJob('quiz-1', [bool], { q2: [correct ? 'true' : 'false'] })()
+  vi.useRealTimers()
+  return upsert.mock.lastCall![0][0] as { box: number; due_at: string }
+}
+
+/** Une heure locale : `local(2026, 1, 1, 12)` = le 1er janvier 2026 à midi, chez le joueur. */
+const local = (year: number, month: number, day: number, hour = 0, minute = 0) => new Date(year, month - 1, day, hour, minute)
+
 describe('createQuestionProgressJob intervals', () => {
-  it.each([[1, 2, 1], [2, 3, 3], [3, 4, 7], [4, 5, 14], [5, 6, 30], [6, 6, 30]])('a right answer from box %i moves to box %i, due %i day(s) later', async (from, box, days) => {
-    vi.useFakeTimers({ now: new Date('2026-01-01T12:00:00Z') })
-    select.mockResolvedValue({ data: [{ quiz_id: 'quiz-1', question_id: 'q2', box: from, due_at: inDays(-1) }], error: null })
-    upsert.mockResolvedValue({ error: null })
-    await createQuestionProgressJob('quiz-1', [bool], { q2: ['true'] })()
-    const [row] = upsert.mock.lastCall![0]
+  it.each([[1, 2, 1], [2, 3, 3], [3, 4, 7], [4, 5, 14], [5, 6, 30], [6, 6, 30]])('a right answer from box %i moves to box %i, due %i day(s) later at 4 a.m.', async (from, box, days) => {
+    const row = await answerAt(local(2026, 1, 1, 12), from)
     expect(row.box).toBe(box)
-    expect(new Date(row.due_at).getTime() - Date.now()).toBe(days * 86_400_000)
-    vi.useRealTimers()
+    expect(row.due_at).toBe(local(2026, 1, 1 + days, 4).toISOString())
+  })
+})
+
+describe('the review day starts at 4 a.m.', () => {
+  const tomorrow = local(2026, 1, 11, 4).toISOString()
+
+  it.each([
+    ['at 4 a.m.', local(2026, 1, 10, 4, 0)],
+    ['in the morning', local(2026, 1, 10, 8, 15)],
+    ['late in the evening', local(2026, 1, 10, 23, 50)],
+    ['after midnight, still the same day', local(2026, 1, 11, 1, 30)],
+    ['just before 4 a.m.', local(2026, 1, 11, 3, 59)],
+  ])('an answer %s is due the next review day, whatever the hour', async (_when, now) => {
+    expect((await answerAt(now, 1)).due_at).toBe(tomorrow)
+  })
+
+  it('crosses the end of a month and of a year', async () => {
+    expect((await answerAt(local(2026, 1, 31, 22), 2)).due_at).toBe(local(2026, 2, 3, 4).toISOString())
+    expect((await answerAt(local(2026, 1, 1, 2), 1)).due_at).toBe(local(2026, 1, 1, 4).toISOString())
+    expect((await answerAt(local(2025, 12, 31, 12), 5)).due_at).toBe(local(2026, 1, 30, 4).toISOString())
+  })
+
+  it('stays at 4 a.m. local time on both sides of a daylight saving change', async () => {
+    vi.stubEnv('TZ', 'Europe/Paris')
+    try {
+      // Passage à l'heure d'été le 29 mars 2026, retour le 25 octobre : 4 h à Paris vaut 02:00 UTC l'été, 03:00 UTC l'hiver.
+      expect((await answerAt(new Date('2026-03-28T11:00:00Z'), 2)).due_at).toBe('2026-03-31T02:00:00.000Z')
+      expect((await answerAt(new Date('2026-10-24T10:00:00Z'), 2)).due_at).toBe('2026-10-27T03:00:00.000Z')
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
+  it('leaves a missed question due right away', async () => {
+    const now = local(2026, 1, 10, 18, 30)
+    const row = await answerAt(now, 4, false)
+    expect(row.box).toBe(1)
+    expect(row.due_at).toBe(now.toISOString())
   })
 })
 
