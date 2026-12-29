@@ -34,7 +34,7 @@ export interface QuizAccessUser {
 
 /** Pourquoi une action sur les administrateurs d'un quiz a été refusée : les garde-fous sont en base, ce sont leurs messages
  * qu'on reconnaît ici. */
-export type QuizAdminFailure = 'forbidden' | 'notFound' | 'lastOwner' | 'userDisabled' | 'invalidRole' | 'conflict' | 'soleOwner' | 'titleUnavailable' | 'limitReached' | 'tooLarge' | 'failed'
+export type QuizAdminFailure = 'forbidden' | 'notFound' | 'lastOwner' | 'userDisabled' | 'invalidRole' | 'conflict' | 'soleOwner' | 'titleUnavailable' | 'limitReached' | 'tooLarge' | 'quizPrivate' | 'invalidEmail' | 'emailLimit' | 'failed'
 
 export function classifyQuizAdminError(message: string | undefined): QuizAdminFailure {
   const text = message ?? ''
@@ -46,6 +46,9 @@ export function classifyQuizAdminError(message: string | undefined): QuizAdminFa
   if (text.includes('title_unavailable')) return 'titleUnavailable'
   if (text.includes('quiz_limit_reached')) return 'limitReached'
   if (text.includes('quiz_too_large')) return 'tooLarge'
+  if (text.includes('quiz_private')) return 'quizPrivate'
+  if (text.includes('invalid_email')) return 'invalidEmail'
+  if (text.includes('email_limit_reached')) return 'emailLimit'
   if (text.includes('not_found')) return 'notFound'
   if (text.includes('forbidden') || text.includes('row-level security')) return 'forbidden'
   return 'failed'
@@ -63,6 +66,9 @@ export const QUIZ_ADMIN_ERROR_KEYS: Record<QuizAdminFailure, TranslationKey> = {
   titleUnavailable: 'quizAdmin.errorTitleUnavailable',
   limitReached: 'quizAdmin.errorLimitReached',
   tooLarge: 'quizAdmin.errorTooLarge',
+  quizPrivate: 'quizAdmin.errorQuizPrivate',
+  invalidEmail: 'quizAdmin.errorInvalidEmail',
+  emailLimit: 'quizAdmin.errorEmailLimit',
   failed: 'quizAdmin.errorFailed',
 }
 
@@ -122,3 +128,20 @@ export const setQuizAdminRole = (quizId: string, userId: string, role: QuizRole)
 /** Retire un administrateur ou un propriétaire. Propriétaires seulement, sauf pour un administrateur qui se retire lui-même ;
  * jamais le dernier propriétaire. */
 export const removeQuizAdmin = (quizId: string, userId: string) => call('quiz_remove_admin', { p_quiz_id: quizId, p_user_id: userId })
+
+/** Une adresse à qui l'accès au quiz est donné, telle que saisie. Rien ne dit si un compte existe à cette adresse. */
+export interface QuizAccessEmail { email: string; added_at: string }
+
+async function emailCall(fn: string, args: Record<string, unknown>): Promise<unknown> {
+  const { data, error } = await supabase.rpc(fn, args)
+  if (error) throw new QuizAdminError(classifyQuizAdminError(error.message), error.message)
+  return data
+}
+
+/** Les adresses autorisées sur ce quiz (administrateurs du quiz). */
+export const fetchQuizAccessEmails = async (quizId: string): Promise<QuizAccessEmail[]> => asArray<QuizAccessEmail>(await emailCall('quiz_access_emails_list', { p_quiz_id: quizId }))
+
+/** Donne l'accès à une adresse : le compte confirmé à cette adresse, existant ou créé plus tard, voit le quiz. Aucun message n'est envoyé. */
+export const addQuizAccessEmail = async (quizId: string, email: string): Promise<void> => { await emailCall('quiz_add_email', { p_quiz_id: quizId, p_email: email }) }
+
+export const removeQuizAccessEmail = async (quizId: string, email: string): Promise<void> => { await emailCall('quiz_remove_email', { p_quiz_id: quizId, p_email: email }) }

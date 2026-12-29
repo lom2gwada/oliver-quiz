@@ -9,11 +9,11 @@ vi.mock('../i18n', () => ({
 }))
 vi.mock('../utils/supabase', () => ({ supabase: {} }))
 vi.mock('../utils/hostedQuizzes', () => ({
-  fetchAccessGrants: vi.fn(), fetchAllProfiles: vi.fn(), grantAccess: vi.fn(), revokeAccess: vi.fn(), setQuizPublic: vi.fn(),
+  fetchAccessGrants: vi.fn(), fetchAllProfiles: vi.fn(), grantAccess: vi.fn(), revokeAccess: vi.fn(), setQuizVisibility: vi.fn(),
 }))
 vi.mock('../utils/quizAdmins', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../utils/quizAdmins')>()),
-  fetchQuizAccessUsers: vi.fn(), searchQuizUsers: vi.fn(),
+  fetchQuizAccessUsers: vi.fn(), searchQuizUsers: vi.fn(), fetchQuizAccessEmails: vi.fn(), addQuizAccessEmail: vi.fn(), removeQuizAccessEmail: vi.fn(),
 }))
 
 import * as hosted from '../utils/hostedQuizzes'
@@ -28,31 +28,49 @@ const fetchAllProfiles = mocked(hosted.fetchAllProfiles)
 const fetchAccessGrants = mocked(hosted.fetchAccessGrants)
 const grantAccess = mocked(hosted.grantAccess)
 const revokeAccess = mocked(hosted.revokeAccess)
-const setQuizPublic = mocked(hosted.setQuizPublic)
+const setVisibility = mocked(hosted.setQuizVisibility)
+const fetchEmails = mocked(admins.fetchQuizAccessEmails)
+const addEmail = mocked(admins.addQuizAccessEmail)
+const removeEmail = mocked(admins.removeQuizAccessEmail)
 const fetchAccessUsers = mocked(admins.fetchQuizAccessUsers)
 const search = mocked(admins.searchQuizUsers)
 
 let container: HTMLDivElement
 let root: Root
-const onTogglePublic = vi.fn()
-const quiz = { id: 'q1', title: 'Mon quiz', is_public: false }
+const onVisibilityChange = vi.fn()
+type Level = 'public' | 'protected' | 'private'
+const quiz = { id: 'q1', title: 'Mon quiz' }
 
 const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve() })
-const mount = async (props: { isGlobalAdmin: boolean; isOwner: boolean; isPublic?: boolean }) => {
-  await act(async () => { root.render(createElement(QuizAccessManager, { quiz: { ...quiz, is_public: props.isPublic ?? false }, onTogglePublic, isGlobalAdmin: props.isGlobalAdmin, isOwner: props.isOwner })) })
+const mount = async (props: { isGlobalAdmin: boolean; isOwner: boolean; visibility?: Level }) => {
+  const visibility = props.visibility ?? 'protected'
+  await act(async () => { root.render(createElement(QuizAccessManager, { quiz: { ...quiz, is_public: visibility === 'public', visibility }, onVisibilityChange, isGlobalAdmin: props.isGlobalAdmin, isOwner: props.isOwner })) })
   await flush()
 }
-const publicCheckbox = () => container.querySelector('input[type="checkbox"]') as HTMLInputElement
+const radio = (level: Level) => container.querySelector(`input[type="radio"][value="${level}"]`) as HTMLInputElement
+const levels = () => container.querySelector('fieldset.quiz-visibility') as HTMLFieldSetElement
+const emailInput = () => container.querySelector('input[type="email"]') as HTMLInputElement | null
+const submitEmail = async (value: string) => {
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(emailInput(), value)
+    emailInput()!.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await act(async () => { container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })) })
+  await flush()
+}
 
 beforeEach(() => {
   vi.useFakeTimers()
-  for (const fn of [fetchAllProfiles, fetchAccessGrants, grantAccess, revokeAccess, setQuizPublic, fetchAccessUsers, search, onTogglePublic]) fn.mockReset()
+  for (const fn of [fetchAllProfiles, fetchAccessGrants, grantAccess, revokeAccess, setVisibility, fetchAccessUsers, search, onVisibilityChange, fetchEmails, addEmail, removeEmail]) fn.mockReset()
   fetchAllProfiles.mockResolvedValue([{ id: 'u1', pseudo: 'Alice', avatar: '🙂' }, { id: 'u2', pseudo: 'Bob', avatar: '😎' }])
   fetchAccessGrants.mockResolvedValue(['u1'])
   fetchAccessUsers.mockResolvedValue([{ user_id: 'u1', pseudo: 'Alice', avatar: '🙂' }])
   grantAccess.mockResolvedValue(undefined)
   revokeAccess.mockResolvedValue(undefined)
-  setQuizPublic.mockResolvedValue(undefined)
+  setVisibility.mockResolvedValue(undefined)
+  fetchEmails.mockResolvedValue([])
+  addEmail.mockResolvedValue(undefined)
+  removeEmail.mockResolvedValue(undefined)
   search.mockResolvedValue([])
   container = document.createElement('div')
   document.body.appendChild(container)
@@ -65,19 +83,28 @@ describe('QuizAccessManager — the global administrator', () => {
     await mount({ isGlobalAdmin: true, isOwner: true })
     expect(fetchAllProfiles).toHaveBeenCalled()
     const boxes = [...container.querySelectorAll('input[type="checkbox"]')] as HTMLInputElement[]
-    expect(boxes).toHaveLength(3)
-    expect(boxes[1].checked).toBe(true)
-    expect(boxes[2].checked).toBe(false)
+    expect(boxes).toHaveLength(2)
+    expect(boxes[0].checked).toBe(true)
+    expect(boxes[1].checked).toBe(false)
     expect(container.querySelector('input[type="search"]')).toBeNull()
   })
 
   it('can make the quiz public', async () => {
     await mount({ isGlobalAdmin: true, isOwner: true })
-    expect(publicCheckbox().disabled).toBe(false)
-    await act(async () => { publicCheckbox().click() })
+    expect(levels().disabled).toBe(false)
+    await act(async () => { radio('public').click() })
     await flush()
-    expect(setQuizPublic).toHaveBeenCalledWith('q1', true)
-    expect(onTogglePublic).toHaveBeenCalledWith(true)
+    expect(setVisibility).toHaveBeenCalledWith('q1', 'public')
+    expect(onVisibilityChange).toHaveBeenCalledWith('public')
+  })
+
+  it('can make it private, and puts the level back when the database refuses', async () => {
+    setVisibility.mockRejectedValue({ message: 'forbidden' })
+    await mount({ isGlobalAdmin: true, isOwner: true })
+    await act(async () => { radio('private').click() })
+    await flush()
+    expect(onVisibilityChange.mock.calls).toEqual([['private'], ['protected']])
+    expect(container.querySelector('[role="alert"]')).not.toBeNull()
   })
 })
 
@@ -91,15 +118,15 @@ describe('QuizAccessManager — a quiz administrator who is not the global admin
     expect(container.querySelector('input[type="search"]')).not.toBeNull()
   })
 
-  it('cannot make the quiz public unless owner, and says why', async () => {
+  it('cannot change who sees the quiz unless owner, and says why', async () => {
     await mount({ isGlobalAdmin: false, isOwner: false })
-    expect(publicCheckbox().disabled).toBe(true)
+    expect(levels().disabled).toBe(true)
     expect(container.textContent).toContain('Seul un propriétaire du quiz peut le rendre public')
   })
 
-  it('can make it public as an owner', async () => {
+  it('can change it as an owner', async () => {
     await mount({ isGlobalAdmin: false, isOwner: true })
-    expect(publicCheckbox().disabled).toBe(false)
+    expect(levels().disabled).toBe(false)
     expect(container.textContent).not.toContain('Seul un propriétaire du quiz peut le rendre public')
   })
 
@@ -146,9 +173,43 @@ describe('QuizAccessManager — a quiz administrator who is not the global admin
     expect(fetchAccessUsers).toHaveBeenCalledTimes(2)
   })
 
-  it('says it when the quiz is public: the access list is then hidden', async () => {
-    await mount({ isGlobalAdmin: false, isOwner: true, isPublic: true })
-    expect(container.textContent).toContain('Ce quiz est visible par tous les utilisateurs connectés')
+  it('hides the access lists when the quiz is public', async () => {
+    await mount({ isGlobalAdmin: false, isOwner: true, visibility: 'public' })
     expect(container.querySelector('input[type="search"]')).toBeNull()
+    expect(emailInput()).toBeNull()
+  })
+
+  it('hides them when the quiz is private, and says they are kept', async () => {
+    await mount({ isGlobalAdmin: false, isOwner: true, visibility: 'private' })
+    expect(container.querySelector('input[type="search"]')).toBeNull()
+    expect(emailInput()).toBeNull()
+    expect(container.textContent).toContain('sont conservés')
+  })
+})
+
+describe('QuizAccessManager — access by email on a protected quiz', () => {
+  it('lists the addresses as typed and removes one', async () => {
+    fetchEmails.mockResolvedValue([{ email: 'ami@example.org', added_at: '2026-12-29T10:00:00Z' }])
+    await mount({ isGlobalAdmin: false, isOwner: false })
+    expect(container.querySelector('.quiz-access-emails')?.textContent).toContain('ami@example.org')
+    await act(async () => { (container.querySelector('.quiz-access-emails button') as HTMLButtonElement).click() })
+    await flush()
+    expect(removeEmail).toHaveBeenCalledWith('q1', 'ami@example.org')
+    expect(fetchEmails).toHaveBeenCalledTimes(2)
+  })
+
+  it('adds an address, then empties the field', async () => {
+    await mount({ isGlobalAdmin: true, isOwner: true })
+    await submitEmail('  nouveau@example.org ')
+    expect(addEmail).toHaveBeenCalledWith('q1', 'nouveau@example.org')
+    expect(emailInput()!.value).toBe('')
+  })
+
+  it('keeps the address and says why when it is refused', async () => {
+    addEmail.mockRejectedValue({ message: 'invalid_email' })
+    await mount({ isGlobalAdmin: false, isOwner: true })
+    await submitEmail('nouveau@example')
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe('Cette adresse e-mail n’est pas valide.')
+    expect(emailInput()!.value).toBe('nouveau@example')
   })
 })

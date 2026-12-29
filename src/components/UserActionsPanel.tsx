@@ -70,14 +70,22 @@ export function EditProfileForm({ detail, busy, onSave }: { detail: AdminUserDet
   </form>
 }
 
-/** Tous les quiz avec une case « accès » : un quiz public est ouvert à tous (case cochée et grisée), les autres s'accordent un par un. */
+/** Tous les quiz avec une case « accès » : un quiz public est ouvert à tous (case cochée et grisée) ; un accès par e-mail se retire depuis le
+ * quiz ; un quiz privé n'est ouvert à personne d'autre que ses administrateurs ; les autres s'accordent un par un. */
 export function UserAccessSection({ quizzes, busy, onToggle }: { quizzes: AdminUserQuiz[]; busy: boolean; onToggle: (quizId: string, granted: boolean) => void }) {
   const { t } = useTranslation()
   return <div className="users-access">
-    {quizzes.map((quiz) => <label key={quiz.quiz_id} className="theme-checkbox">
-      <input type="checkbox" checked={quiz.is_public || quiz.has_access} disabled={quiz.is_public || busy} onChange={(event) => { playClick(); onToggle(quiz.quiz_id, event.target.checked) }} />
-      {quiz.quiz_title}{quiz.is_public && <span className="quiz-tile-badge"> — {t('userActions.accessPublic')}</span>}
-    </label>)}
+    {quizzes.map((quiz) => {
+      const isPrivate = quiz.visibility === 'private'
+      const byEmail = !quiz.is_public && !isPrivate && quiz.access_by_email === true
+      // Un accès déjà donné sur un quiz devenu privé reste retirable, mais on n'en donne pas de nouveau.
+      const locked = quiz.is_public || (byEmail && !quiz.has_access) || (isPrivate && !quiz.has_access)
+      const note = quiz.is_public ? t('userActions.accessPublic') : isPrivate ? t('userActions.accessPrivate') : byEmail ? t('userActions.accessByEmail') : ''
+      return <label key={quiz.quiz_id} className="theme-checkbox">
+        <input type="checkbox" checked={quiz.is_public || quiz.has_access || byEmail} disabled={locked || busy} onChange={(event) => { playClick(); onToggle(quiz.quiz_id, event.target.checked) }} />
+        {quiz.quiz_title}{note && <span className="quiz-tile-badge"> — {note}</span>}
+      </label>
+    })}
   </div>
 }
 

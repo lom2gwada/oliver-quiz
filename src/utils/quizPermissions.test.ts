@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { HostedQuizSummary } from '../types/hostedQuiz'
 import { administeredQuizzes, administersAnyQuiz, quizPermissions, type QuizRoles } from './quizPermissions'
 
-const quiz = (id: string): HostedQuizSummary => ({ id, title: `Quiz ${id}`, is_public: false })
+const quiz = (id: string): HostedQuizSummary => ({ id, title: `Quiz ${id}`, is_public: false, visibility: 'private' })
 const roles: QuizRoles = { a: 'owner', b: 'admin' }
 
 describe('quizPermissions', () => {

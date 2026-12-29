@@ -7,7 +7,7 @@ const select = vi.hoisted(() => vi.fn(() => ({ eq })))
 const from = vi.hoisted(() => vi.fn(() => ({ select })))
 vi.mock('./supabase', () => ({ supabase: { rpc, from, auth: { refreshSession: vi.fn() } } }))
 
-import { deleteQuiz, fetchQuizWithVersion, QuizConflictError, setQuizPublic, updateQuiz, upsertQuiz } from './hostedQuizzes'
+import { deleteQuiz, fetchQuizWithVersion, QuizConflictError, setQuizVisibility, updateQuiz, upsertQuiz } from './hostedQuizzes'
 
 beforeEach(() => { rpc.mockReset(); single.mockReset(); eq.mockClear(); select.mockClear(); from.mockClear() })
 
@@ -84,15 +84,15 @@ describe('deleteQuiz', () => {
   })
 })
 
-describe('setQuizPublic', () => {
-  it('goes through set_quiz_public', async () => {
+describe('setQuizVisibility', () => {
+  it('goes through set_quiz_visibility', async () => {
     rpc.mockResolvedValue({ data: null, error: null })
-    await setQuizPublic('q1', true)
-    expect(rpc).toHaveBeenCalledWith('set_quiz_public', { p_quiz_id: 'q1', p_is_public: true })
+    await setQuizVisibility('q1', 'protected')
+    expect(rpc).toHaveBeenCalledWith('set_quiz_visibility', { p_quiz_id: 'q1', p_visibility: 'protected' })
   })
 
   it('throws when the caller is not an owner', async () => {
     rpc.mockResolvedValue({ data: null, error: { message: 'forbidden' } })
-    await expect(setQuizPublic('q1', false)).rejects.toEqual({ message: 'forbidden' })
+    await expect(setQuizVisibility('q1', 'private')).rejects.toEqual({ message: 'forbidden' })
   })
 })

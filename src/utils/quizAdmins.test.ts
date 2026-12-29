@@ -24,6 +24,9 @@ describe('classifyQuizAdminError', () => {
     ['title_unavailable', 'titleUnavailable'],
     ['quiz_limit_reached', 'limitReached'],
     ['quiz_too_large', 'tooLarge'],
+    ['quiz_private', 'quizPrivate'],
+    ['invalid_email', 'invalidEmail'],
+    ['email_limit_reached', 'emailLimit'],
     ['not_found', 'notFound'],
     ['forbidden', 'forbidden'],
     ['new row violates row-level security policy for table "guest_links"', 'forbidden'],
@@ -47,7 +50,7 @@ describe('QUIZ_ADMIN_ERROR_KEYS', () => {
   })
 
   it('covers every failure kind', () => {
-    const kinds: QuizAdminFailure[] = ['forbidden', 'notFound', 'lastOwner', 'userDisabled', 'invalidRole', 'conflict', 'soleOwner', 'titleUnavailable', 'limitReached', 'tooLarge', 'failed']
+    const kinds: QuizAdminFailure[] = ['forbidden', 'notFound', 'lastOwner', 'userDisabled', 'invalidRole', 'conflict', 'soleOwner', 'titleUnavailable', 'limitReached', 'tooLarge', 'quizPrivate', 'invalidEmail', 'emailLimit', 'failed']
     expect(Object.keys(QUIZ_ADMIN_ERROR_KEYS).sort()).toEqual([...kinds].sort())
   })
 })

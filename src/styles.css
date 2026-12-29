@@ -216,6 +216,9 @@ pre { padding: 1rem; overflow: auto; background: var(--code-bg); border: 1px sol
 .dictation-message { flex-basis: 100%; margin: 0; font-size: .85rem; }
 .reorder-controls button { padding: .3rem .5rem; }
 .question-edit-actions { display: flex; gap: .8rem; }
+.quiz-visibility { display: grid; gap: .5rem; margin: 0 0 1rem; padding: .8rem; border: 1px solid var(--border); border-radius: .6rem; }
+.quiz-visibility legend { padding: 0 .4rem; color: var(--text-soft); font-size: .85rem; }
+.question-create-bar input[type=email] { flex: 1; min-width: 12rem; background: var(--surface-solid); color: var(--text); border: 1px solid var(--border-input); border-radius: .45rem; padding: .6rem .8rem; }
 /* Correction de fin de partie (CorrectionList) : questions repliables, filtre, grille de numéros. */
 .correction .listen-button, .correction .replay-toggle { width: auto; margin: .7rem .6rem 0 0; padding: .35rem .75rem; font-size: .82rem; }
 .correction-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0 0 .8rem; }

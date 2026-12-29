@@ -55,6 +55,7 @@ export function UserDetailView({ detail }: { detail: AdminUserDetail }) {
                 <span className="overview-item-title">
                   {quiz.quiz_title}
                   {quiz.has_access && <span className="overview-badge users-badge-info">{t('userDetail.badgeAccess')}</span>}
+                  {quiz.access_by_email && !quiz.is_public && quiz.visibility !== 'private' && <span className="overview-badge users-badge-info">{t('userDetail.badgeEmail')}</span>}
                   {quiz.is_public && <span className="overview-badge users-badge-info">{t('userDetail.badgePublic')}</span>}
                 </span>
                 <span className="overview-item-percent">{formatPercent(percent, language, 1)}</span>

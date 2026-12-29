@@ -1,11 +1,11 @@
-import type { HostedQuizSummary } from '../types/hostedQuiz'
+import type { HostedQuizSummary, QuizVisibility } from '../types/hostedQuiz'
 import { isRejectedJwt } from './jwtErrors'
 import { retryWithBackoff } from './retry'
 import { supabase } from './supabase'
 
 /** Les quiz hébergés auxquels l'utilisateur courant a accès (RLS filtre déjà — un admin les voit tous). */
 export async function fetchAccessibleQuizzes(): Promise<HostedQuizSummary[]> {
-  const { data, error } = await supabase.from('quizzes').select('id, title, is_public').order('title')
+  const { data, error } = await supabase.from('quizzes').select('id, title, is_public, visibility').order('title')
   if (error) throw error
   return data ?? []
 }
@@ -74,10 +74,10 @@ export async function deleteQuiz(id: string, purgeHistory = false): Promise<void
   if (error) throw error
 }
 
-/** Propriétaire du quiz : le rend visible par tous les utilisateurs connectés sans octroi d'accès individuel (ou retire cette
- * visibilité) — `set_quiz_public`, 051 ; cf. la policy SELECT de `020_public_quizzes.sql`. */
-export async function setQuizPublic(id: string, isPublic: boolean): Promise<void> {
-  const { error } = await supabase.rpc('set_quiz_public', { p_quiz_id: id, p_is_public: isPublic })
+/** Propriétaire du quiz : change qui le voit (`set_quiz_visibility`, 055). Passer en privé garde les accès et les liens invités, sans effet
+ * tant que le quiz le reste. */
+export async function setQuizVisibility(id: string, visibility: QuizVisibility): Promise<void> {
+  const { error } = await supabase.rpc('set_quiz_visibility', { p_quiz_id: id, p_visibility: visibility })
   if (error) throw error
 }
 

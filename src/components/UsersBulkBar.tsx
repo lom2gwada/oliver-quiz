@@ -61,8 +61,8 @@ export function UsersBulkBar({ selected, onDone, onClear }: UsersBulkBarProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasSelection])
 
-  // Un quiz public est ouvert à tous : lui accorder un accès n'aurait aucun effet.
-  const privateQuizzes = (quizzes ?? []).filter((quiz) => !quiz.is_public)
+  // Les accès ne servent que sur un quiz protégé : un quiz public est ouvert à tous, un quiz privé n'en accepte pas.
+  const privateQuizzes = (quizzes ?? []).filter((quiz) => !quiz.is_public && quiz.visibility !== 'private')
   const chosenQuiz = privateQuizzes.find((quiz) => quiz.id === quizId)
 
   const act = async (action: BulkAction) => {

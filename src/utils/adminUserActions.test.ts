@@ -32,6 +32,7 @@ describe('classifyUserActionError', () => {
     ['self_forbidden', 'self'],
     ['last_admin', 'lastAdmin'],
     ['sole_quiz_owner', 'soleQuizOwner'],
+    ['quiz_private', 'quizPrivate'],
     ['invalid_pseudo', 'invalidPseudo'],
     ['invalid_avatar', 'invalidAvatar'],
     ['not_found', 'notFound'],
@@ -53,7 +54,7 @@ describe('USER_ACTION_ERROR_KEYS', () => {
       expect(typeof (fr as Record<string, unknown>)[key]).toBe('string')
       expect(typeof (en as Record<string, unknown>)[key]).toBe('string')
     }
-    expect(Object.keys(USER_ACTION_ERROR_KEYS).sort()).toEqual(['disabled', 'emailExists', 'failed', 'forbidden', 'invalidAvatar', 'invalidEmail', 'invalidPseudo', 'lastAdmin', 'noEmail', 'notActive', 'notFound', 'notPending', 'rateLimited', 'self', 'sendFailed', 'soleQuizOwner', 'unavailable'])
+    expect(Object.keys(USER_ACTION_ERROR_KEYS).sort()).toEqual(['disabled', 'emailExists', 'failed', 'forbidden', 'invalidAvatar', 'invalidEmail', 'invalidPseudo', 'lastAdmin', 'noEmail', 'notActive', 'notFound', 'notPending', 'quizPrivate', 'rateLimited', 'self', 'sendFailed', 'soleQuizOwner', 'unavailable'])
   })
 })
 
@@ -395,5 +396,20 @@ describe('describeAuditEntry — quiz management', () => {
   it('copes with missing details', () => {
     expect(describeAuditEntry(entry('create_quiz'), tFr)).toBe('Olivier a créé le quiz «  »')
     expect(describeAuditEntry(entry('add_quiz_admin', {}, { target_pseudo: '' }), tFr)).toContain('?')
+  })
+})
+
+describe('describeAuditEntry — visibility and access by email', () => {
+  const about = { quiz_id: 'q1', quiz_title: 'Spring' }
+
+  it('says which level a quiz was given', () => {
+    expect(describeAuditEntry(entry('set_quiz_visibility', { ...about, visibility: 'public' }), tFr)).toBe('Olivier a rendu le quiz « Spring » public')
+    expect(describeAuditEntry(entry('set_quiz_visibility', { ...about, visibility: 'protected' }), tFr)).toBe('Olivier a rendu le quiz « Spring » protégé')
+    expect(describeAuditEntry(entry('set_quiz_visibility', { ...about, visibility: 'private' }), tEn)).toBe('Olivier made the quiz “Spring” private')
+  })
+
+  it('says an address was added or removed, without showing it', () => {
+    expect(describeAuditEntry(entry('add_quiz_email', about), tFr)).toBe('Olivier a ajouté une adresse e-mail aux accès du quiz « Spring »')
+    expect(describeAuditEntry(entry('remove_quiz_email', about), tEn)).toBe('Olivier removed an email address from the access list of the quiz “Spring”')
   })
 })

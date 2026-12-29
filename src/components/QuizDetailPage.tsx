@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { QuizVisibility } from '../types/hostedQuiz'
 import type { Difficulty, Question, Quiz } from '../types/quiz'
 import { useTranslation } from '../i18n'
 import { DangerZone } from './DangerZone'
@@ -30,8 +31,8 @@ type DetailTab = 'info' | 'questions' | 'access' | 'guests' | 'admins' | 'journa
 interface QuizDetailPageProps {
   quiz: Quiz
   hostedQuizId: string
-  isPublic: boolean
-  onTogglePublic: (isPublic: boolean) => void
+  visibility: QuizVisibility
+  onVisibilityChange: (visibility: QuizVisibility) => void
   onBack: () => void
   onExport: () => void
   /** Administrateur de ce quiz (propriétaire, administrateur, ou administrateur global) : contenu, accès, liens invités, administrateurs, import et export. */
@@ -57,7 +58,7 @@ interface QuizDetailPageProps {
 
 /** Page d'un seul quiz hébergé : méta, graphiques de répartition, export, visibilité publique, gestion des
  * accès et des questions — tout scopé à ce quiz, plus de sélecteur ni de création ici. */
-export function QuizDetailPage({ quiz, hostedQuizId, isPublic, onTogglePublic, onBack, onExport, canManage, isOwner, isGlobalAdmin, onSelfChanged, canEditQuiz, onSaveQuestion, onAddQuestion, onDeleteQuestion, editError, onAddTheme, quizLoadError, onUpdateQuizMeta, onDeleteQuiz, deleteQuizError }: QuizDetailPageProps) {
+export function QuizDetailPage({ quiz, hostedQuizId, visibility, onVisibilityChange, onBack, onExport, canManage, isOwner, isGlobalAdmin, onSelfChanged, canEditQuiz, onSaveQuestion, onAddQuestion, onDeleteQuestion, editError, onAddTheme, quizLoadError, onUpdateQuizMeta, onDeleteQuiz, deleteQuizError }: QuizDetailPageProps) {
   const { t } = useTranslation()
   const [editingQuestionId, setEditingQuestionId] = useState('')
   const [previewingIds, setPreviewingIds] = useState<string[]>([])
@@ -161,12 +162,12 @@ export function QuizDetailPage({ quiz, hostedQuizId, isPublic, onTogglePublic, o
 
       {activeTab === 'access' && canManage && hostedQuizId && <>
         <h3 className="stats-group-title">{t('admin.manageAccessTitle')}</h3>
-        <QuizAccessManager quiz={{ id: hostedQuizId, title: quiz.metadata.title, is_public: isPublic }} onTogglePublic={onTogglePublic} isGlobalAdmin={isGlobalAdmin} isOwner={isOwner} />
+        <QuizAccessManager quiz={{ id: hostedQuizId, title: quiz.metadata.title, is_public: visibility === 'public', visibility }} onVisibilityChange={onVisibilityChange} isGlobalAdmin={isGlobalAdmin} isOwner={isOwner} />
       </>}
 
       {activeTab === 'guests' && canManage && hostedQuizId && <>
         <h3 className="stats-group-title">{t('admin.guestLinksTitle')}</h3>
-        <GuestLinksManager quizId={hostedQuizId} quiz={quiz} />
+        <GuestLinksManager quizId={hostedQuizId} quiz={quiz} inactive={visibility === 'private'} />
       </>}
 
       {activeTab === 'admins' && canManage && hostedQuizId && <>

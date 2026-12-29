@@ -10,8 +10,8 @@ vi.mock('./CreateQuizForm', () => ({ CreateQuizForm: () => createElement('div', 
 import { QuizListPage } from './QuizListPage'
 
 const quizzes: HostedQuizSummary[] = [
-  { id: 'a', title: 'Quiz A', is_public: false },
-  { id: 'b', title: 'Quiz B', is_public: true },
+  { id: 'a', title: 'Quiz A', is_public: false, visibility: 'private' },
+  { id: 'b', title: 'Quiz B', is_public: true, visibility: 'public' },
 ]
 const noop = () => {}
 const render = (props: { isGlobalAdmin: boolean; canCreate: boolean; roles: QuizRoles; hostedQuizzes?: HostedQuizSummary[] }) => renderToStaticMarkup(createElement(QuizListPage, {
@@ -42,7 +42,7 @@ describe('QuizListPage — what each kind of administrator sees', () => {
 
   it('labels each quiz with the role of the account on it', () => {
     const html = render({ isGlobalAdmin: false, canCreate: false, roles: { a: 'owner', b: 'admin' } })
-    expect(html).toMatch(/Quiz A<span class="quiz-tile-badge"> quizAdmin\.roleOwner<\/span>/)
+    expect(html).toMatch(/Quiz A<span class="quiz-tile-badge"> admin\.privateQuizBadge<\/span><span class="quiz-tile-badge"> quizAdmin\.roleOwner<\/span>/)
     expect(html).toMatch(/quizAdmin\.roleAdmin<\/span>/)
   })
 
@@ -64,5 +64,14 @@ describe('QuizListPage — the journal of every quiz', () => {
 
   it('is not loaded until it is asked for', () => {
     expect(render({ isGlobalAdmin: true, canCreate: true, roles: {} })).not.toContain('quizAudit.globalHint')
+  })
+})
+
+describe('QuizListPage — who sees each quiz', () => {
+  it('labels every tile with its level', () => {
+    const html = render({ isGlobalAdmin: true, canCreate: true, roles: {}, hostedQuizzes: [...quizzes, { id: 'c', title: 'Quiz C', is_public: false, visibility: 'protected' }] })
+    expect(html).toContain('admin.publicQuizBadge')
+    expect(html).toContain('admin.protectedQuizBadge')
+    expect(html).toContain('admin.privateQuizBadge')
   })
 })
