@@ -5,7 +5,7 @@ import { supabase } from './supabase'
 /** Pourquoi une action d'administration a été refusée (voir `048_admin_user_actions.sql`) : les garde-fous sont en base, ce
  * sont leurs messages qu'on reconnaît ici. */
 export type UserActionFailure =
-  | 'forbidden' | 'notFound' | 'self' | 'lastAdmin' | 'soleQuizOwner' | 'invalidPseudo' | 'invalidAvatar' | 'failed'
+  | 'forbidden' | 'notFound' | 'self' | 'lastAdmin' | 'soleQuizOwner' | 'quizPrivate' | 'invalidPseudo' | 'invalidAvatar' | 'failed'
   // Refus de la fonction Edge `admin-users` (inviter, renvoyer, réinitialiser, changer l'email) :
   | 'invalidEmail' | 'emailExists' | 'rateLimited' | 'notPending' | 'notActive' | 'disabled' | 'noEmail' | 'sendFailed' | 'unavailable'
 
@@ -14,6 +14,7 @@ export function classifyUserActionError(message: string | undefined): UserAction
   if (text.includes('self_forbidden')) return 'self'
   if (text.includes('last_admin')) return 'lastAdmin'
   if (text.includes('sole_quiz_owner')) return 'soleQuizOwner'
+  if (text.includes('quiz_private')) return 'quizPrivate'
   if (text.includes('invalid_pseudo')) return 'invalidPseudo'
   if (text.includes('invalid_avatar')) return 'invalidAvatar'
   if (text.includes('not_found')) return 'notFound'
@@ -28,6 +29,7 @@ export const USER_ACTION_ERROR_KEYS: Record<UserActionFailure, TranslationKey> =
   self: 'userActions.errorSelf',
   lastAdmin: 'userActions.errorLastAdmin',
   soleQuizOwner: 'userActions.errorSoleQuizOwner',
+  quizPrivate: 'userActions.errorQuizPrivate',
   invalidPseudo: 'userActions.errorPseudo',
   invalidAvatar: 'userActions.errorAvatar',
   failed: 'userActions.errorFailed',
@@ -159,6 +161,7 @@ export type AuditAction =
   | 'invite_user' | 'resend_invite' | 'send_password_reset' | 'change_email' | 'export_user_data' | 'set_can_create_quizzes'
   // Gestion d'un quiz (053) : `details.quiz_id` et `details.quiz_title` (le titre au moment de l'action) désignent le quiz.
   | 'create_quiz' | 'delete_quiz' | 'set_quiz_public' | 'add_quiz_admin' | 'remove_quiz_admin' | 'promote_quiz_admin' | 'demote_quiz_admin'
+  | 'set_quiz_visibility' | 'add_quiz_email' | 'remove_quiz_email'
 
 /** Une ligne du journal d'audit : qui a fait quoi, sur qui, quand — avec les pseudos de l'époque, jamais d'email. */
 export interface AuditEntry {
@@ -206,6 +209,9 @@ export function describeAuditEntry(entry: AuditEntry, t: Translate, scope: Audit
     case 'create_quiz': return t('audit.createQuiz', admin, quiz)
     case 'delete_quiz': return t('audit.deleteQuiz', admin, quiz, details.purge_history === true)
     case 'set_quiz_public': return t('audit.setQuizPublic', admin, quiz, details.is_public === true)
+    case 'set_quiz_visibility': return t('audit.setQuizVisibility', admin, quiz, asText(details.visibility))
+    case 'add_quiz_email': return t('audit.addQuizEmail', admin, quiz)
+    case 'remove_quiz_email': return t('audit.removeQuizEmail', admin, quiz)
     case 'add_quiz_admin': return t('audit.addQuizAdmin', admin, target, quiz, details.role === 'owner')
     case 'remove_quiz_admin': return details.self === true ? t('audit.leaveQuiz', target, quiz) : t('audit.removeQuizAdmin', admin, target, quiz)
     case 'promote_quiz_admin': return t('audit.promoteQuizAdmin', admin, target, quiz)

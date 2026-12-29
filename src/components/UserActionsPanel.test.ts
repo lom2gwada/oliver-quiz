@@ -551,3 +551,24 @@ describe('UserActionsPanel — a deletion blocked by the quizzes the account own
     expect(alertText()).toBe('Il doit rester au moins un administrateur actif.')
   })
 })
+
+describe('UserActionsPanel — access according to who can see the quiz', () => {
+  const row = (name: string) => [...container.querySelectorAll('.users-access label')].find((label) => label.textContent?.includes(`Quiz ${name}`))!
+  const box = (name: string) => row(name).querySelector('input') as HTMLInputElement
+
+  it('locks a private quiz and an access by email, and leaves a protected one to tick', async () => {
+    await mount(detail({ quizzes: [
+      quiz('secret', { visibility: 'private' }),
+      quiz('mail', { visibility: 'protected', access_by_email: true }),
+      quiz('open', { visibility: 'protected' }),
+      quiz('kept', { visibility: 'private', has_access: true }),
+    ] }))
+    expect(box('secret').disabled).toBe(true)
+    expect(row('secret').textContent).toContain('privé')
+    expect(box('mail').checked).toBe(true)
+    expect(box('mail').disabled).toBe(true)
+    expect(row('mail').textContent).toContain('par e-mail')
+    expect(box('open').disabled).toBe(false)
+    expect(box('kept').disabled).toBe(false)
+  })
+})

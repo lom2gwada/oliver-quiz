@@ -40,7 +40,7 @@ import { TimedQuizPage, type TimedResult } from './components/TimedQuizPage'
 import { TimedResultPage } from './components/TimedResultPage'
 import type { AnswersByQuestion, Difficulty, GameMode, Question, Quiz } from './types/quiz'
 import type { Profile } from './types/profile'
-import type { HostedQuizSummary } from './types/hostedQuiz'
+import type { QuizVisibility, HostedQuizSummary } from './types/hostedQuiz'
 import { buildAttemptResultPayloads, buildQuestionResultPayloads, buildQuizResultPayload, buildStreakResultPayload, buildTimedResultPayload, saveQuestionResults, saveQuizResult, saveStreakResult, saveTimedResult } from './utils/quizHistory'
 import { fetchProfile, saveProfile } from './utils/profile'
 import { fetchStreakTopScore, fetchTimedTopScore, fetchTopScore } from './utils/leaderboard'
@@ -662,10 +662,9 @@ export default function App({ onLogout }: { onLogout: () => void }) {
     }
   }
 
-  /** Reflète en local le résultat de `setQuizPublic` (déjà appelé par `QuizAccessManager`) — évite un aller-retour
-   * réseau pour rafraîchir juste ce flag dans la liste des quiz hébergés. */
-  const togglePublicLocally = (id: string, isPublic: boolean) => {
-    setHostedQuizzes((current) => current.map((existing) => existing.id === id ? { ...existing, is_public: isPublic } : existing))
+  /** Reflète en local le résultat de `setQuizVisibility` (déjà appelé par `QuizAccessManager`) — évite un aller-retour. */
+  const setVisibilityLocally = (id: string, visibility: QuizVisibility) => {
+    setHostedQuizzes((current) => current.map((existing) => existing.id === id ? { ...existing, visibility, is_public: visibility === 'public' } : existing))
   }
 
   /** Télécharge le quiz actuellement chargé (utile pour éditer hors-ligne un quiz déjà publié). */
@@ -881,7 +880,7 @@ export default function App({ onLogout }: { onLogout: () => void }) {
     {view === 'quizzes' && administers && <QuizListPage hostedQuizzes={administeredQuizzes(hostedQuizzes, isGlobalAdmin, quizRoles)} isGlobalAdmin={isGlobalAdmin} canCreate={canCreateQuizzes} roles={isGlobalAdmin ? {} : quizRoles} onBack={() => navigate('start')} onViewUsers={() => { playClick(); navigate('users') }} onSelectQuiz={(id) => { playClick(); openQuizDetail(id) }} onCreateQuiz={createQuizAndOpen} createError={createError} onPublish={publishQuiz} publishError={publishError} publishSuccess={publishSuccess} publishWarning={publishWarning} />}
     {view === 'users' && isGlobalAdmin && <UsersPage onBack={() => navigate('quizzes')} onOpenUser={openUser} />}
     {view === 'userDetail' && isGlobalAdmin && selectedUserId && <UserDetailPage userId={selectedUserId} onBack={() => navigate('users')} onLoaded={setSelectedUserName} onDeleted={() => { setSelectedUserId(null); setSelectedUserName(''); selectedUserIdRef.current = null; navigate('users') }} />}
-    {view === 'quizDetail' && activePermissions.manage && <QuizDetailPage quiz={quiz} hostedQuizId={selectedHostedQuizId} isPublic={hostedQuizzes.find((hosted) => hosted.id === selectedHostedQuizId)?.is_public ?? false} onTogglePublic={(isPublic) => togglePublicLocally(selectedHostedQuizId, isPublic)} onBack={() => navigate('quizzes')} onExport={exportQuiz} canManage={activePermissions.manage} isOwner={activePermissions.owner} isGlobalAdmin={isGlobalAdmin} onSelfChanged={onSelfRoleChanged} canEditQuiz={activePermissions.manage && selectedHostedQuizId !== ''} onSaveQuestion={saveQuestion} onAddQuestion={addQuestion} onDeleteQuestion={deleteQuestion} editError={editError} onAddTheme={addTheme} quizLoadError={quizLoadError} onUpdateQuizMeta={updateQuizMeta} onDeleteQuiz={deleteHostedQuiz} deleteQuizError={deleteQuizError} />}
+    {view === 'quizDetail' && activePermissions.manage && <QuizDetailPage quiz={quiz} hostedQuizId={selectedHostedQuizId} visibility={hostedQuizzes.find((hosted) => hosted.id === selectedHostedQuizId)?.visibility ?? 'private'} onVisibilityChange={(visibility) => setVisibilityLocally(selectedHostedQuizId, visibility)} onBack={() => navigate('quizzes')} onExport={exportQuiz} canManage={activePermissions.manage} isOwner={activePermissions.owner} isGlobalAdmin={isGlobalAdmin} onSelfChanged={onSelfRoleChanged} canEditQuiz={activePermissions.manage && selectedHostedQuizId !== ''} onSaveQuestion={saveQuestion} onAddQuestion={addQuestion} onDeleteQuestion={deleteQuestion} editError={editError} onAddTheme={addTheme} quizLoadError={quizLoadError} onUpdateQuizMeta={updateQuizMeta} onDeleteQuiz={deleteHostedQuiz} deleteQuizError={deleteQuizError} />}
     {view === 'overview' && <OverviewPage tab={overviewTab} onTabChange={setOverviewTab} activeQuizId={selectedHostedQuizId} onReviewQuiz={reviewQuizDue} onViewHistory={async (id) => { playClick(); await selectHostedQuiz(id); viewHistory('overview') }} onViewLeaderboard={async (id) => { playClick(); await selectHostedQuiz(id); viewLeaderboard('overview') }} onBack={() => navigate(overviewBack)} onSelectQuiz={async (id) => { playClick(); await selectHostedQuiz(id); navigate('start') }} />}
     {view === 'history' && <HistoryPage onBack={() => navigate(historyBack)} quiz={quiz} hostedQuizId={selectedHostedQuizId} hostedQuizzes={hostedQuizzes} onReviewDue={reviewDue} onViewLeaderboard={(key, label) => { playClick(); viewLeaderboard('history', 'classic', { key, label }) }} onPlayTheme={playTheme} />}
     {view === 'leaderboard' && <LeaderboardPage quiz={quiz} hostedQuizId={selectedHostedQuizId} hostedQuizzes={hostedQuizzes} initialMode={leaderboardMode} focusQuiz={leaderboardFocus} onViewOverview={() => viewOverview('leaderboard')} onBack={() => navigate(leaderboardBack)} />}

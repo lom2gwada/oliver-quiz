@@ -59,7 +59,7 @@ export function QuizListPage({ hostedQuizzes, isGlobalAdmin, canCreate, roles, o
       ? <p>{t('admin.noPublishedQuiz')}</p>
       : <div className="quiz-tile-grid">
         {hostedQuizzes.map((hosted) => <button type="button" key={hosted.id} className="quiz-tile" onClick={() => onSelectQuiz(hosted.id)}>
-          {hosted.title}{hosted.is_public && <span className="quiz-tile-badge"> {t('admin.publicQuizBadge')}</span>}{roles[hosted.id] && <span className="quiz-tile-badge"> {t(roles[hosted.id] === 'owner' ? 'quizAdmin.roleOwner' : 'quizAdmin.roleAdmin')}</span>}
+          {hosted.title}<span className="quiz-tile-badge"> {t(hosted.visibility === 'public' ? 'admin.publicQuizBadge' : hosted.visibility === 'protected' ? 'admin.protectedQuizBadge' : 'admin.privateQuizBadge')}</span>{roles[hosted.id] && <span className="quiz-tile-badge"> {t(roles[hosted.id] === 'owner' ? 'quizAdmin.roleOwner' : 'quizAdmin.roleAdmin')}</span>}
         </button>)}
       </div>}
     {canCreate && <>

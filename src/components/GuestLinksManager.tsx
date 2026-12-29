@@ -12,7 +12,7 @@ const guestLinkUrl = (token: string) => `${window.location.origin}${window.locat
 /** Admin uniquement : créer/lister/révoquer les liens invités d'un quiz (réponse sans compte, cf. plan
  * "Liens invités"). La lecture/l'écriture passent par RLS (policies admin-only sur `guest_links`) ; la
  * lecture/l'écriture anonymes côté invité passent par des fonctions SECURITY DEFINER séparées. */
-export function GuestLinksManager({ quizId, quiz }: { quizId: string; quiz: Quiz }) {
+export function GuestLinksManager({ quizId, quiz, inactive = false }: { quizId: string; quiz: Quiz; /** Quiz privé : aucun lien ne peut être créé, et les liens existants ne fonctionnent pas. */ inactive?: boolean }) {
   const { t, language } = useTranslation()
   const [links, setLinks] = useState<GuestLink[] | null>(null)
   const [error, setError] = useState('')
@@ -60,15 +60,15 @@ export function GuestLinksManager({ quizId, quiz }: { quizId: string; quiz: Quiz
   }
 
   return <div className="quiz-access-list">
-    <p className="mode-hint">{t('admin.guestLinksHint')}</p>
-    <div className="question-create-bar">
+    <p className="mode-hint">{t(inactive ? 'admin.guestLinksPrivate' : 'admin.guestLinksHint')}</p>
+    {!inactive && <div className="question-create-bar">
       <select value={mode} onChange={(event) => setMode(event.target.value as GuestLinkMode)}>
         <option value="test">{t('admin.guestLinkModeTest')}</option>
         <option value="survey">{t('admin.guestLinkModeSurvey')}</option>
       </select>
       <input type="text" value={label} onChange={(event) => setLabel(event.target.value)} placeholder={t('admin.guestLinkLabelPlaceholder')} />
       <button type="button" onClick={create} disabled={creating}>{t('admin.createGuestLinkButton')}</button>
-    </div>
+    </div>}
     {error && <p className="alert" role="alert">{error}</p>}
     {links && links.length === 0 && <p>{t('admin.noGuestLinks')}</p>}
     {links && links.length > 0 && links.map((link) => <div key={link.token} className="quiz-access-item">

@@ -190,3 +190,11 @@ describe('classifyUserDetailError', () => {
     expect(classifyUserDetailError(undefined)).toBe('failed')
   })
 })
+
+describe('visibleUserQuizzes — access by email', () => {
+  it('shows a protected quiz the account only reaches by its address', () => {
+    const quiz = { quiz_id: 'q', quiz_title: 'Q', question_count: 1, seen_count: 0, games_played: 0, last_played_at: null, has_access: false, is_public: false, visibility: 'protected' as const, access_by_email: true }
+    expect(visibleUserQuizzes([quiz])).toHaveLength(1)
+    expect(visibleUserQuizzes([{ ...quiz, access_by_email: false }])).toHaveLength(0)
+  })
+})

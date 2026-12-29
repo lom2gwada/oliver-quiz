@@ -1,3 +1,4 @@
+import type { QuizVisibility } from '../types/hostedQuiz'
 import { normalizeSearch } from './questionSearch'
 import { retryWithBackoff } from './retry'
 import { supabase } from './supabase'
@@ -34,6 +35,10 @@ export interface AdminUserQuiz {
   /** Accès accordé explicitement par un administrateur (un quiz public n'en a pas besoin). */
   has_access: boolean
   is_public: boolean
+  /** Absents tant que la migration 055 n'est pas appliquée. */
+  visibility?: QuizVisibility
+  /** L'adresse de ce compte est sur la liste du quiz (accès par e-mail). */
+  access_by_email?: boolean
 }
 
 /** La fiche d'un utilisateur (`admin_user_detail()`). */
@@ -127,7 +132,7 @@ export function summarizeUsers(users: AdminUser[]): UsersSummary {
 /** Les quiz à montrer sur une fiche : ceux auxquels l'utilisateur a accès (accordé ou public) ou qu'il a déjà abordés. Un quiz
  * privé sans accès ni activité ne le concerne pas. */
 export const visibleUserQuizzes = (quizzes: AdminUserQuiz[]): AdminUserQuiz[] =>
-  quizzes.filter((quiz) => quiz.has_access || quiz.is_public || quiz.games_played > 0 || quiz.seen_count > 0)
+  quizzes.filter((quiz) => quiz.has_access || quiz.access_by_email || quiz.is_public || quiz.games_played > 0 || quiz.seen_count > 0)
 
 export async function fetchAdminUsers(): Promise<AdminUser[]> {
   return retryWithBackoff(async () => {

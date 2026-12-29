@@ -53,11 +53,23 @@ Deux niveaux, tous contrôlés **dans la base** (migration `051_quiz_admins.sql`
 | Ajouter, retirer, promouvoir, rétrograder des administrateurs | ✅ | ✅ | ❌ |
 | Supprimer le quiz (et, au choix, l'historique des joueurs) | ✅ | ✅ | ❌ |
 
-Pour qu'aucun droit ne se contourne depuis un client modifié : un administrateur de quiz n'a **aucune policy d'écriture directe** sur `quizzes`. Créer, modifier, rendre public et supprimer passent par `upsert_quiz`, `update_quiz`, `set_quiz_public` et `delete_quiz`. `update_quiz` reçoit la version (`updated_at`) que l'appelant a chargée et refuse (`conflict`) si le quiz a changé depuis : deux administrateurs ne s'écrasent pas. Ni `last_owner` (jamais le dernier propriétaire) ni `sole_quiz_owner` (un compte seul propriétaire d'un quiz ne peut pas être supprimé) ne se contournent.
+Pour qu'aucun droit ne se contourne depuis un client modifié : un administrateur de quiz n'a **aucune policy d'écriture directe** sur `quizzes`. Créer, modifier, changer la visibilité et supprimer passent par `upsert_quiz`, `update_quiz`, `set_quiz_visibility` et `delete_quiz`. `update_quiz` reçoit la version (`updated_at`) que l'appelant a chargée et refuse (`conflict`) si le quiz a changé depuis : deux administrateurs ne s'écrasent pas. Ni `last_owner` (jamais le dernier propriétaire) ni `sole_quiz_owner` (un compte seul propriétaire d'un quiz ne peut pas être supprimé) ne se contournent.
 
 Un administrateur de quiz ne lit pas `profiles` : il cherche un compte par **pseudo** (`quiz_search_users`), la réponse ne contient jamais d'email.
 
 Dans l'application : la page **Quiz** est ouverte à qui administre au moins un quiz (elle n'en liste que les siens, avec son rôle) ; la page **Utilisateurs** reste réservée à l'administrateur global. Sur la fiche d'un quiz, l'onglet **Administrateurs** liste les propriétaires et administrateurs (un propriétaire en ajoute par recherche de pseudo, les retire, les promeut ou les rétrograde, avec confirmation ; un administrateur simple peut se retirer lui-même), et les onglets Accès et Liens invités suivent les droits du compte. **Créer un quiz** : l'administrateur global, ou un compte qu'il y a autorisé (page Utilisateurs, fiche du compte, « Création de quiz » ; désactivé par défaut, retirer l'autorisation ne retire aucun quiz déjà créé). Un compte autorisé est soumis à des plafonds contrôlés en base (`quiz_creator_limits()`, migration 052 : 10 quiz créés au plus, 3 Mo de JSON au plus par quiz) ; l'administrateur global en est exempté. Le titre d'un quiz reste unique pour tous : qui peut créer apprend, par « titre non disponible », qu'un quiz de ce titre existe, jamais à qui il appartient ni son contenu ; qui ne peut pas créer ne l'apprend jamais.
+
+### Qui voit un quiz : public, protégé, privé
+
+Trois niveaux (migration `055_quiz_visibility.sql`, contrôlés dans la base), choisis par un **propriétaire** dans l’onglet Accès du quiz :
+
+| Niveau | Qui le voit et le joue |
+|---|---|
+| Public | tous les comptes |
+| Protégé | propriétaires, administrateurs, et les personnes à qui l’accès est donné, par pseudo ou par e-mail |
+| Privé (par défaut à la création) | propriétaires et administrateurs seulement |
+
+**Accès par e-mail** : l’adresse est gardée telle que saisie (`quiz_access_emails`), sans jamais chercher s’il existe un compte. L’accès vaut pour le compte dont l’adresse **confirmée** est celle-là, existant ou créé plus tard. Aucune invitation n’est envoyée. **Passer en privé** conserve les accès et les liens invités, sans effet tant que le quiz le reste. Les **liens invités** n’existent que pour un quiz public ou protégé ; sur un quiz protégé, toute personne qui a le lien peut jouer. Les **classements** ne montrent que les quiz que le compte peut voir.
 
 ### Modifier une question en jouant
 

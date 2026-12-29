@@ -1,27 +1,32 @@
-import { useEffect, useState } from 'react'
-import type { HostedQuizSummary } from '../types/hostedQuiz'
+import { useEffect, useState, type FormEvent } from 'react'
+import type { HostedQuizSummary, QuizVisibility } from '../types/hostedQuiz'
 import { useTranslation } from '../i18n'
-import { fetchAccessGrants, fetchAllProfiles, grantAccess, revokeAccess, setQuizPublic, type ProfileSummary } from '../utils/hostedQuizzes'
-import { classifyQuizAdminError, fetchQuizAccessUsers, QUIZ_ADMIN_ERROR_KEYS, type QuizAccessUser } from '../utils/quizAdmins'
+import { fetchAccessGrants, fetchAllProfiles, grantAccess, revokeAccess, setQuizVisibility, type ProfileSummary } from '../utils/hostedQuizzes'
+import { addQuizAccessEmail, classifyQuizAdminError, fetchQuizAccessEmails, fetchQuizAccessUsers, QUIZ_ADMIN_ERROR_KEYS, removeQuizAccessEmail, type QuizAccessEmail, type QuizAccessUser } from '../utils/quizAdmins'
 import { QuizUserSearch } from './QuizUserSearch'
 
 interface QuizAccessManagerProps {
   quiz: HostedQuizSummary
-  onTogglePublic: (isPublic: boolean) => void
+  onVisibilityChange: (visibility: QuizVisibility) => void
   /** L'administrateur global voit tous les comptes et les coche ; un administrateur de quiz les retrouve par pseudo (il ne lit pas `profiles`). */
   isGlobalAdmin: boolean
-  /** Seuls les propriétaires (et l'administrateur global) peuvent rendre le quiz public. */
+  /** Seuls les propriétaires (et l'administrateur global) changent qui voit le quiz. */
   isOwner: boolean
 }
 
-/** Qui a accès à ce quiz hébergé, plus la bascule « visible par tous par défaut » (`is_public`, cf. `020_public_quizzes.sql`),
- * réservée aux propriétaires. Optimiste (coche/décoche tout de suite) avec resynchronisation depuis la base si l'appel réseau
- * échoue, pour ne jamais laisser un état affiché incohérent avec ce qui est réellement enregistré. */
-export function QuizAccessManager({ quiz, onTogglePublic, isGlobalAdmin, isOwner }: QuizAccessManagerProps) {
+const LEVELS: { id: QuizVisibility; label: 'admin.visibilityPublic' | 'admin.visibilityProtected' | 'admin.visibilityPrivate'; hint: 'admin.visibilityPublicHint' | 'admin.visibilityProtectedHint' | 'admin.visibilityPrivateHint' }[] = [
+  { id: 'public', label: 'admin.visibilityPublic', hint: 'admin.visibilityPublicHint' },
+  { id: 'protected', label: 'admin.visibilityProtected', hint: 'admin.visibilityProtectedHint' },
+  { id: 'private', label: 'admin.visibilityPrivate', hint: 'admin.visibilityPrivateHint' },
+]
+
+/** Qui voit ce quiz hébergé (public, protégé, privé : 055), réservé aux propriétaires, et pour un quiz protégé qui y a accès : des comptes,
+ * et des adresses e-mail. Le changement de niveau est affiché tout de suite et annulé si la base le refuse. */
+export function QuizAccessManager({ quiz, onVisibilityChange, isGlobalAdmin, isOwner }: QuizAccessManagerProps) {
   const { t } = useTranslation()
   const [profiles, setProfiles] = useState<ProfileSummary[]>([])
   const [grantedIds, setGrantedIds] = useState<string[]>([])
-  const [publicError, setPublicError] = useState('')
+  const [levelError, setLevelError] = useState('')
 
   useEffect(() => { if (isGlobalAdmin) fetchAllProfiles().then(setProfiles).catch(() => {}) }, [isGlobalAdmin])
   useEffect(() => { if (isGlobalAdmin) fetchAccessGrants(quiz.id).then(setGrantedIds).catch(() => {}) }, [quiz.id, isGlobalAdmin])
@@ -37,33 +42,88 @@ export function QuizAccessManager({ quiz, onTogglePublic, isGlobalAdmin, isOwner
     }
   }
 
-  const togglePublic = async () => {
-    const next = !quiz.is_public
-    setPublicError('')
-    onTogglePublic(next)
+  const choose = async (next: QuizVisibility) => {
+    const previous = quiz.visibility
+    if (next === previous) return
+    setLevelError('')
+    onVisibilityChange(next)
     try {
-      await setQuizPublic(quiz.id, next)
+      await setQuizVisibility(quiz.id, next)
     } catch {
-      onTogglePublic(!next)
-      setPublicError(t('admin.errorTogglePublic'))
+      onVisibilityChange(previous)
+      setLevelError(t('admin.errorTogglePublic'))
     }
   }
 
   return <div className="quiz-access-list">
-    <label className="theme-checkbox">
-      <input type="checkbox" checked={quiz.is_public} onChange={togglePublic} disabled={!isOwner} />
-      {t('admin.publicQuizLabel')}
-    </label>
+    <fieldset className="quiz-visibility" disabled={!isOwner}>
+      <legend>{t('admin.visibilityLabel')}</legend>
+      {LEVELS.map((level) => <label key={level.id} className="theme-checkbox">
+        <input type="radio" name={`visibility-${quiz.id}`} value={level.id} checked={quiz.visibility === level.id} onChange={() => choose(level.id)} />
+        <span><strong>{t(level.label)}</strong> — {t(level.hint)}</span>
+      </label>)}
+    </fieldset>
     {!isOwner && <p className="mode-hint">{t('admin.publicOwnerOnly')}</p>}
-    {publicError && <p className="alert" role="alert">{publicError}</p>}
-    {quiz.is_public ? <p className="mode-hint">{t('admin.publicQuizHint')}</p> : isGlobalAdmin ? <div className="quiz-access-item">
-      <div className="quiz-access-users">
-        {profiles.map((profile) => <label key={profile.id} className="theme-checkbox">
-          <input type="checkbox" checked={grantedIds.includes(profile.id)} onChange={() => toggle(profile.id)} />
-          {profile.avatar} {profile.pseudo}
-        </label>)}
-      </div>
-    </div> : <ScopedAccess quizId={quiz.id} />}
+    {levelError && <p className="alert" role="alert">{levelError}</p>}
+    {quiz.visibility === 'private' && <p className="mode-hint">{t('admin.privateQuizNote')}</p>}
+    {quiz.visibility === 'protected' && <>
+      {isGlobalAdmin ? <div className="quiz-access-item">
+        <div className="quiz-access-users">
+          {profiles.map((profile) => <label key={profile.id} className="theme-checkbox">
+            <input type="checkbox" checked={grantedIds.includes(profile.id)} onChange={() => toggle(profile.id)} />
+            {profile.avatar} {profile.pseudo}
+          </label>)}
+        </div>
+      </div> : <ScopedAccess quizId={quiz.id} />}
+      <EmailAccess quizId={quiz.id} />
+    </>}
+  </div>
+}
+
+/** Les adresses e-mail à qui l'accès est donné. La liste ne montre que les adresses saisies : rien ne dit si un compte existe. */
+function EmailAccess({ quizId }: { quizId: string }) {
+  const { t } = useTranslation()
+  const [emails, setEmails] = useState<QuizAccessEmail[] | null>(null)
+  const [email, setEmail] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const failure = (cause: unknown) => t(QUIZ_ADMIN_ERROR_KEYS[classifyQuizAdminError(cause instanceof Error ? cause.message : (cause as { message?: string } | null)?.message)])
+
+  const load = () => fetchQuizAccessEmails(quizId).then(setEmails).catch((cause) => setError(failure(cause)))
+  useEffect(() => { setEmails(null); setError(''); load() }, [quizId])
+
+  const change = async (action: () => Promise<void>): Promise<boolean> => {
+    setBusy(true); setError('')
+    try {
+      await action()
+      await load()
+      return true
+    } catch (cause) {
+      setError(failure(cause))
+      return false
+    } finally { setBusy(false) }
+  }
+  const add = async (event: FormEvent) => {
+    event.preventDefault()
+    if (await change(() => addQuizAccessEmail(quizId, email.trim()))) setEmail('')
+  }
+
+  return <div className="quiz-access-item">
+    <h4>{t('quizAdmin.emailTitle')}</h4>
+    <p className="mode-hint">{t('quizAdmin.emailHint')}</p>
+    {emails && (emails.length === 0
+      ? <p className="mode-hint">{t('quizAdmin.emailNone')}</p>
+      : <ul className="quiz-user-results quiz-access-emails">
+        {emails.map((item) => <li key={item.email}>
+          <span className="quiz-user-name">{item.email}</span>
+          <button type="button" className="secondary" disabled={busy} aria-label={t('quizAdmin.emailRemoveLabel', item.email)} onClick={() => change(() => removeQuizAccessEmail(quizId, item.email))}>{t('quizAdmin.emailRemove')}</button>
+        </li>)}
+      </ul>)}
+    <form className="question-create-bar" onSubmit={add}>
+      <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} aria-label={t('quizAdmin.emailLabel')} placeholder={t('quizAdmin.emailLabel')} maxLength={254} autoComplete="off" required />
+      <button type="submit" className="secondary" disabled={busy || email.trim() === ''}>{t('quizAdmin.emailAdd')}</button>
+    </form>
+    {error && <p className="alert" role="alert">{error}</p>}
   </div>
 }
 
