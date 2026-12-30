@@ -3,6 +3,8 @@ import { ActivityTab } from './ActivityTab'
 import { TabList, tabPanelId } from './TabList'
 import { useTranslation } from '../i18n'
 import { CoverageBar } from './CoverageBar'
+import { CoverageSortControl } from './CoverageSortControl'
+import { loadOrder, saveOrder, sortCoverage, type CoverageOrder } from '../utils/coverageSort'
 import { QuizCover } from './QuizCover'
 import { coverageImage, coveragePercentTenths, coverageTotals, fetchQuizCoverage, filterCoverage, REVIEW_BATCH_SIZE, splitCoverage, type QuizCoverage } from '../utils/coverage'
 import { longDate } from '../utils/dateFormat'
@@ -36,6 +38,9 @@ export function OverviewPage({ tab: controlledTab, onTabChange, activeQuizId, on
   const [reviewingId, setReviewingId] = useState<string | null>(null)
   const [reviewError, setReviewError] = useState(false)
   const [search, setSearch] = useState('')
+  // Le tri des quiz commencés, gardé sur l'appareil.
+  const [order, setOrder] = useState<CoverageOrder>(loadOrder)
+  const changeOrder = (next: CoverageOrder) => { setOrder(next); saveOrder(next) }
   const [ownTab, setOwnTab] = useState<OverviewTab>('quizzes')
   const tab = controlledTab ?? ownTab
   // L'activité est chargée à la première visite de l'onglet (ou d'emblée si on revient sur lui), puis gardée.
@@ -64,7 +69,7 @@ export function OverviewPage({ tab: controlledTab, onTabChange, activeQuizId, on
   const totals = coverageTotals(all.started)
   // La recherche ne filtre que l'affichage : le résumé du haut reste celui de tous les quiz commencés.
   const searching = search.trim() !== ''
-  const started = filterCoverage(all.started, search)
+  const started = sortCoverage(filterCoverage(all.started, search), order)
   const untouched = filterCoverage(all.untouched, search)
 
   return <section className="stats-page">
@@ -88,6 +93,7 @@ export function OverviewPage({ tab: controlledTab, onTabChange, activeQuizId, on
           <strong>{t('overview.summary', all.started.length, totals.seen, totals.total)}</strong>
           <CoverageBar percent={totals.percent} label={t('overview.summaryBarLabel')} />
         </div>
+        {all.started.length > 1 && <CoverageSortControl order={order} onChange={changeOrder} />}
         {started.length > 0 && <ul className="overview-list">
           {started.map((row) => {
             const percent = coveragePercentTenths(row.seen_count, row.question_count)
