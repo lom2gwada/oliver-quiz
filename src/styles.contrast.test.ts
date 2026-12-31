@@ -38,6 +38,10 @@ describe.each([['light', light], ['dark', dark]] as const)('%s theme contrast (W
     expect(worst, `--${name} on its worst surface`).toBeGreaterThanOrEqual(4.5)
   })
 
+  it.each(['syn-comment', 'syn-keyword', 'syn-string', 'syn-number', 'syn-function', 'syn-type'])('code colour --%s reads at 4.5:1 on the code background', (name) => {
+    expect(ratio(rgb(theme[name]), rgb(theme['code-bg'])), `--${name}`).toBeGreaterThanOrEqual(4.5)
+  })
+
   it('error text reads at 4.5:1 on the error background', () => {
     expect(ratio(rgb(theme['danger-text']), rgb(theme['danger-bg']))).toBeGreaterThanOrEqual(4.5)
   })
