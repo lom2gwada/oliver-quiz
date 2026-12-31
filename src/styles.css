@@ -7,6 +7,7 @@
   --danger-bg: #451a1a; --danger-text: #fecaca; --success: #34d399; --success-text: #34d399; --error: #fb7185;
   --score-from: #38bdf8; --score-to: #a78bfa;
   --gold: #fbbf24; --info-text: #bae6fd; --code-bg: #020617; --shadow: 0 20px 45px rgba(0, 0, 0, .15);
+  --syn-comment: #94a3b8; --syn-keyword: #c4b5fd; --syn-string: #86efac; --syn-number: #fbbf24; --syn-function: #7dd3fc; --syn-type: #f9a8d4;
   font-family: Inter, ui-sans-serif, system-ui, sans-serif; color: var(--text); background: var(--bg); font-synthesis: none;
 }
 :root[data-theme="light"] {
@@ -18,6 +19,7 @@
   --danger-bg: #fee2e2; --danger-text: #991b1b; --success-text: #036a4f;
   --score-from: #0369a1; --score-to: #6d28d9;
   --gold: #a04607; --info-text: #075985; --code-bg: #f1f5f9; --shadow: 0 20px 45px rgba(15, 23, 42, .08);
+  --syn-comment: #526074; --syn-keyword: #6d28d9; --syn-string: #036a4f; --syn-number: #a04607; --syn-function: #0369a1; --syn-type: #9d174d;
 }
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; background: radial-gradient(circle at 15% 0%, var(--bg-grad-a), var(--bg-grad-b) 48rem); }
@@ -120,6 +122,13 @@ select, .text-answer { width: 100%; background: var(--surface-solid); color: var
 @keyframes question-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 .answers { display: grid; gap: .7rem; margin: 1.5rem 0; }.answer { display: flex; gap: .7rem; align-items: center; padding: .8rem; border: 1px solid var(--border); border-radius: .6rem; color: var(--text); cursor: pointer; transition: transform .15s ease, border-color .15s ease, background-color .15s ease; }.answer:active { transform: scale(.98); }.answer:has(input:checked) { border-color: var(--accent); background: var(--surface-selected); transform: scale(1.01); }.answer:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
 pre { padding: 1rem; overflow: auto; background: var(--code-bg); border: 1px solid var(--border); border-radius: .6rem; color: var(--info-text); }.text-answer { margin: 1.5rem 0; font-size: 1rem; }
+/* Coloration syntaxique des extraits de code (classes posées par Prism). */
+pre .token.comment, pre .token.prolog, pre .token.doctype, pre .token.cdata { color: var(--syn-comment); font-style: italic; }
+pre .token.keyword, pre .token.atrule, pre .token.important { color: var(--syn-keyword); }
+pre .token.string, pre .token.char, pre .token.attr-value, pre .token.regex, pre .token.inserted { color: var(--syn-string); }
+pre .token.number, pre .token.boolean, pre .token.constant { color: var(--syn-number); }
+pre .token.function { color: var(--syn-function); }
+pre .token.class-name, pre .token.builtin, pre .token.tag, pre .token.attr-name, pre .token.property, pre .token.selector, pre .token.variable, pre .token.annotation, pre .token.decorator, pre .token.deleted { color: var(--syn-type); }
 .token.comment, .token.prolog, .token.doctype, .token.cdata { color: var(--text-muted); font-style: italic; }
 .token.punctuation { color: var(--text-soft); }
 .token.property, .token.tag, .token.boolean, .token.number, .token.constant, .token.symbol, .token.deleted { color: var(--gold); }
